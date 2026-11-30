@@ -146,6 +146,8 @@ let aquariumFearTimer;
 let aquariumPointer={x:-10000,y:-10000};
 let aquariumFearPhase=null;
 let aquariumFearPhaseStarted=0;
+const aquariumShrimpPositions=new Map();
+const aquariumPositionKey=(tankId,shrimpId)=>JSON.stringify([tankId,shrimpId]);
 const FAMILIARITY_DECAY_MS=120000;
 const FAMILIARITY_DECAY_AMOUNT=5;
 const MAX_REPUTATION=100;
@@ -2033,7 +2035,7 @@ function renderAquarium(view) {
             ${tank.rocks?`<img class="tank-decoration tank-rocks" src="assets/rocks.png" alt="">`:""}
             ${tank.lights?"":`<div class="tank-darkness"></div>`}
             ${tankShrimp.map((resident,index)=>{
-              const [left,top]=tankSpots[index]||tankSpots[0];
+              const [left,top]=aquariumShrimpPositions.get(aquariumPositionKey(tank.id,resident.id))||tankSpots[index]||tankSpots[0];
               const isSelected=resident.id===shrimp?.id;
               return `<button class="tank-shrimp${isSelected?"":" tank-resident"}" ${isSelected?'id="tankShrimp"':""} data-select-tank-shrimp="${escapeHtml(resident.id)}" data-start-left="${left}" data-start-top="${top}" style="left:${left}%;top:${top}px" aria-label="${isSelected?escapeHtml(tankDisplayName(resident)):`Select ${escapeHtml(tankDisplayName(resident))}`}">${swimMarkup(resident)}</button>`;
             }).join("")}
@@ -2175,6 +2177,8 @@ function renderAquarium(view) {
     const startTop=Number(moving.dataset.startTop);
     let left=Math.min(Number.isFinite(startLeft)?startLeft:18,maxLeft);
     let top=Math.min(Number.isFinite(startTop)?startTop:230,maxTop);
+    const positionKey=aquariumPositionKey(tank.id,shrimp.id);
+    aquariumShrimpPositions.set(positionKey,[left,top]);
     let direction=1;
     let fearUntil=0;
     let nextFearAt=0;
@@ -2206,6 +2210,7 @@ function renderAquarium(view) {
         spritesReady:false,
         frames:[...element.querySelectorAll(".shrimp-swim-frame")]
       };
+      aquariumShrimpPositions.set(aquariumPositionKey(tank.id,element.dataset.selectTankShrimp),[resident.left,resident.top]);
       element.classList.add("facing-right");
       element.style.left=`${resident.left}%`;
       element.style.top=`${resident.top}px`;
@@ -2237,6 +2242,7 @@ function renderAquarium(view) {
       top=Math.random()*maxTop;
       moving.style.left=`${left}%`;
       moving.style.top=`${top}px`;
+      aquariumShrimpPositions.set(positionKey,[left,top]);
       renderFrame(true,0);
       setTimeout(()=>renderFrame(false,0),1200);
     };
@@ -2263,6 +2269,7 @@ function renderAquarium(view) {
       resident.top=Math.random()*resident.maxTop;
       resident.element.style.left=`${resident.left}%`;
       resident.element.style.top=`${resident.top}px`;
+      aquariumShrimpPositions.set(aquariumPositionKey(tank.id,resident.element.dataset.selectTankShrimp),[resident.left,resident.top]);
       resident.frameIndex=0;
       renderResidentFrame(resident,true,0);
       setTimeout(()=>{
@@ -2327,6 +2334,7 @@ function renderAquarium(view) {
         top=Math.max(0,Math.min(maxTop,top+escapeY*100));
         moving.style.left=`${left}%`;
         moving.style.top=`${top}px`;
+        aquariumShrimpPositions.set(positionKey,[left,top]);
         renderFrame(true,0);
         aquariumFearTimer=setTimeout(()=>{
           if(!moving.isConnected)return;
