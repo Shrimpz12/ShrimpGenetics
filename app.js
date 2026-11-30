@@ -1006,9 +1006,9 @@ function artMarkup(shrimp, className="") {
   const riliPatternSecond=isBaby?null:riliPatternSprite(shrimp,"idle",1);
   const pied=piedOverlaySprite(shrimp);
   const mark=isBaby?null:markSprite(shrimp);
-  const feelers=extraFeelersSprite(shrimp);
+  const feelers=isBaby?null:extraFeelersSprite(shrimp);
   const isBlind=hasSpecialTrait(shrimp,"blind");
-  const blindEye=isBlind?"assets/traits/blindeye.png":null;
+  const blindEye=!isBaby&&isBlind?"assets/traits/blindeye.png":null;
   const babyEyeFallback=isBaby&&!usesBabySprites&&!isBlind;
   const nephilimHorns=!isBaby&&shrimp.species==="Nephilim"?"assets/Nephilimshrimp/Nephilimhorns.png":null;
   const accent=markAccentColor(shrimp);
@@ -1060,8 +1060,8 @@ function swimMarkup(shrimp) {
   const riliIdleFrames=isBaby?[]:idle.map((_,index)=>riliPatternSprite(shrimp,"idle",index));
   const pied=piedOverlaySprite(shrimp);
   const mark=isBaby?null:markSprite(shrimp);
-  const feelers=extraFeelersSprite(shrimp);
-  const blindEye=hasSpecialTrait(shrimp,"blind")?"assets/traits/blindeye.png":null;
+  const feelers=isBaby?null:extraFeelersSprite(shrimp);
+  const blindEye=!isBaby&&hasSpecialTrait(shrimp,"blind")?"assets/traits/blindeye.png":null;
   const nephilimHorns=!isBaby&&shrimp.species==="Nephilim"?"assets/Nephilimshrimp/Nephilimhorns.png":null;
   const accent=markAccentColor(shrimp);
   const albino=(shrimp.genotype?.albino?.reduce((a,b)=>a+b,0)>0);
