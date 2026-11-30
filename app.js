@@ -337,6 +337,14 @@ function specialTraitLabels(shrimp) {
   );
 }
 
+function mutationLabels(shrimp,mother,father) {
+  return TRAITS.filter(trait=>
+    traitAlleleCount(shrimp,trait)>0&&
+    traitAlleleCount(mother,trait)===0&&
+    traitAlleleCount(father,trait)===0
+  ).map(trait=>TRAIT_LABELS[trait]||MORPH_BY_GENE.get(trait)?.name||trait.replace(/_/g," "));
+}
+
 function traitRenderStyle(shrimp) {
   const dull=traitAlleleCount(shrimp,"dull");
   const vibrant=traitAlleleCount(shrimp,"vibrant");
@@ -1006,7 +1014,7 @@ function artMarkup(shrimp, className="") {
   const riliPatternSecond=isBaby?null:riliPatternSprite(shrimp,"idle",1);
   const pied=piedOverlaySprite(shrimp);
   const mark=isBaby?null:markSprite(shrimp);
-  const feelers=isBaby?null:extraFeelersSprite(shrimp);
+  const feelers=extraFeelersSprite(shrimp);
   const isBlind=hasSpecialTrait(shrimp,"blind");
   const blindEye=!isBaby&&isBlind?"assets/traits/blindeye.png":null;
   const babyEyeFallback=isBaby&&!usesBabySprites&&!isBlind;
@@ -1060,7 +1068,7 @@ function swimMarkup(shrimp) {
   const riliIdleFrames=isBaby?[]:idle.map((_,index)=>riliPatternSprite(shrimp,"idle",index));
   const pied=piedOverlaySprite(shrimp);
   const mark=isBaby?null:markSprite(shrimp);
-  const feelers=isBaby?null:extraFeelersSprite(shrimp);
+  const feelers=extraFeelersSprite(shrimp);
   const blindEye=!isBaby&&hasSpecialTrait(shrimp,"blind")?"assets/traits/blindeye.png":null;
   const nephilimHorns=!isBaby&&shrimp.species==="Nephilim"?"assets/Nephilimshrimp/Nephilimhorns.png":null;
   const accent=markAccentColor(shrimp);
@@ -1337,7 +1345,8 @@ function enhanceShrimpSprites(view=document) {
     const accent=css.getPropertyValue("--mark-color").trim();
     render.querySelectorAll(".shrimp-mark,.shrimp-pied,.shrimp-extra-feelers,.shrimp-blind-eye").forEach(image=>{
       const target=image.classList.contains("shrimp-pied")?"#ffffff":accent;
-      const maskTarget=image.classList.contains("shrimp-extra-feelers")||image.classList.contains("shrimp-blind-eye")?"#ffffff":target;
+      const maskTarget=image.classList.contains("shrimp-extra-feelers")?"#17151a"
+        :image.classList.contains("shrimp-blind-eye")?"#ffffff":target;
       if(image.complete) recolorImage(image,maskTarget,"mask");
       else image.addEventListener("load",()=>recolorImage(image,maskTarget,"mask"),{once:true});
     });
@@ -1737,7 +1746,11 @@ function breedEgg() {
   const clutchSize=clutchSizeForFreeSlots(freeSlots);
   for(let index=0;index<clutchSize;index++) {
     const baby=createOffspringShrimp(mother,father);
-    state.eggs.push({id:uid("EGG"),shrimp:baby,createdAt:now});
+    state.eggs.push({
+      id:uid("EGG"),shrimp:baby,createdAt:now,
+      parentNames:[shrimpName(mother),shrimpName(father)],
+      mutationTraits:mutationLabels(baby,mother,father)
+    });
   }
   const cooldownEndsAt=now+breedCooldownDuration();
   mother.nextBreedAt=cooldownEndsAt;
@@ -1815,16 +1828,53 @@ function renderEggs(view) {
     if(!egg)return;
     if(Date.now()-Number(egg.createdAt||Date.now())<hatchDuration()) return;
     if(state.collection.length>=collectionCapacity()){setStatus("Collection is full.");return;}
+    const parentIds=(egg.shrimp.ancestorIds||[]).slice(0,2);
+    const parents=parentIds.map(id=>state.collection.find(shrimp=>shrimp.id===id)).filter(Boolean);
+    const parentNames=Array.isArray(egg.parentNames)&&egg.parentNames.length
+      ?egg.parentNames
+      :parentIds.map(id=>state.collection.find(shrimp=>shrimp.id===id)).map(shrimp=>shrimp?shrimpName(shrimp):"Unknown parent");
+    const mutations=Array.isArray(egg.mutationTraits)
+      ?egg.mutationTraits
+      :parents.length===2?mutationLabels(egg.shrimp,parents[0],parents[1]):[];
     egg.shrimp.babyBornAt=Date.now();
     state.collection.push(egg.shrimp); state.eggs=state.eggs.filter(e=>e.id!==egg.id);
     setStatus("A baby shrimp hatched!");
     saveState(false);render();
+    showHatchCelebration(egg.shrimp,parentNames,mutations);
   });
   if (state.eggs.length) {
     eggRefreshTimer=setInterval(()=>{
       if(currentView==="eggs") renderEggs(document.getElementById("gameView"));
     },1000);
   }
+}
+
+function showHatchCelebration(shrimp,parentNames,mutations) {
+  const dialog=document.getElementById("hatchDialog");
+  const details=document.getElementById("hatchSummary");
+  const traits=[...new Set([...expressedMorphs(shrimp).map(morph=>morph.name),...specialTraitLabels(shrimp)])];
+  const carriers=TRAITS.filter(trait=>
+    !SPECIAL_TRAITS.includes(trait)&&geneInheritance(trait)==="recessive"&&traitAlleleCount(shrimp,trait)===1
+  ).map(trait=>MORPH_BY_GENE.get(trait)?.name||trait.replace(/_/g," "));
+  const parents=parentNames.length?parentNames:["Unknown parent","Unknown parent"];
+  details.innerHTML=`
+    <div class="hatch-shrimp-preview">${artMarkup(shrimp,"hatchling-art")}</div>
+    <section><h3>Parents</h3><p>${parents.map(escapeHtml).join(" × ")}</p></section>
+    <section><h3>Hatchling</h3><p>${escapeHtml(shrimp.gender)} ${escapeHtml(shrimp.species)} · ${escapeHtml(shrimp.sizeTier)} · ${escapeHtml(shrimp.pattern)}</p></section>
+    <div class="hatch-stats">
+      <span>Length <b>${shrimp.size.toFixed(2)} cm</b></span>
+      <span>Weight <b>${shrimp.weight.toFixed(2)} g</b></span>
+      <span>Temperament <b>${escapeHtml(shrimp.temperament)}</b></span>
+      <span>Development <b>${escapeHtml(shrimp.developmentTrait)}</b></span>
+    </div>
+    <section><h3>Traits</h3><p>${traits.length?traits.map(escapeHtml).join(", "):"No expressed traits"}${carriers.length?` · Carriers: ${carriers.map(escapeHtml).join(", ")}`:""}</p></section>
+    <section><h3>Mutations</h3><p>${mutations.length?mutations.map(escapeHtml).join(", "):"None detected"}</p></section>`;
+  const colors=["#e95c58","#f2bb45","#53a77d","#5a9ed6","#ab76c3","#f08e55"];
+  dialog.querySelector(".hatch-confetti").innerHTML=Array.from({length:36},(_,index)=>
+    `<span style="--confetti-left:${Math.random()*100}%;--confetti-delay:${Math.random()*.7}s;--confetti-drift:${Math.round(Math.random()*180-90)}px;--confetti-rotation:${Math.round(Math.random()*720)}deg;--confetti-color:${colors[index%colors.length]}"></span>`
+  ).join("");
+  dialog.showModal();
+  requestAnimationFrame(()=>enhanceShrimpSprites(dialog));
 }
 
 function renderUpgrades(view) {
@@ -2886,6 +2936,7 @@ document.getElementById("loginForm").addEventListener("submit",event=>{
   switchDeviceUser(document.getElementById("usernameInput").value);
 });
 document.getElementById("cancelLogin").onclick=()=>document.getElementById("loginDialog").close();
+document.getElementById("closeHatchDialog").onclick=()=>document.getElementById("hatchDialog").close();
 document.getElementById("loginDialog").addEventListener("cancel",event=>{
   if(!deviceUsername) event.preventDefault();
 });

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Snakestuff Shrimp Breeder</title>
-  <link rel="stylesheet" href="style.css?v=43">
+  <link rel="stylesheet" href="style.css?v=44">
 </head>
 <body>
   <main class="game-shell">
@@ -77,7 +77,19 @@
     </form>
   </dialog>
 
+  <dialog id="hatchDialog" class="hatch-dialog" aria-labelledby="hatchDialogTitle">
+    <div class="hatch-confetti" aria-hidden="true"></div>
+    <div class="hatch-dialog-content">
+      <div class="eyebrow">A NEW SHRIMP JOINED YOUR COLLECTION</div>
+      <h2 id="hatchDialogTitle">A shrimp hatched!</h2>
+      <div id="hatchSummary" class="hatch-summary"></div>
+      <div class="dialog-actions">
+        <button type="button" class="primary" id="closeHatchDialog">Meet your shrimp</button>
+      </div>
+    </div>
+  </dialog>
+
   <script src="morphs.js"></script>
-  <script src="app.js?v=78"></script>
+  <script src="app.js?v=79"></script>
 </body>
 </html>

@@ -556,6 +556,43 @@ dialog form .muted { font-size:12px; }
 .dialog-actions { display:flex; justify-content:flex-end; gap:8px; }
 .danger { background:#b94d4d; color:white; }
 
+.hatch-dialog {
+  position:relative;
+  width:min(520px,calc(100% - 24px));
+  max-height:90vh;
+  overflow:auto;
+  isolation:isolate;
+}
+.hatch-dialog::backdrop { background:rgba(25,20,18,.62); }
+.hatch-dialog-content { position:relative; z-index:1; }
+.hatch-dialog-content > .eyebrow { color:var(--green-dark); }
+.hatch-dialog-content > h2 { margin:5px 0 12px; text-align:center; }
+.hatch-summary { display:grid; gap:9px; font-family:"Trebuchet MS",sans-serif; }
+.hatch-summary section { padding:9px 11px; border:1px solid #c9bfa7; border-radius:7px; background:rgba(255,250,240,.92); }
+.hatch-summary section h3 { margin:0 0 4px; font-family:"Pixel Shrimp",Georgia,serif; font-size:15px; }
+.hatch-summary section p { margin:0; font-size:13px; line-height:1.4; }
+.hatch-shrimp-preview { display:grid; place-items:center; min-height:130px; }
+.hatch-shrimp-preview .shrimp-render { width:130px; height:130px; }
+.hatch-stats { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.hatch-stats span { padding:8px; border-radius:6px; background:#eee4ca; font-size:12px; }
+.hatch-stats b { display:block; margin-top:3px; color:var(--green-dark); }
+.hatch-dialog .dialog-actions { position:relative; z-index:1; margin-top:12px; }
+.hatch-confetti { position:absolute; z-index:0; inset:0; overflow:hidden; pointer-events:none; }
+.hatch-confetti span {
+  position:absolute;
+  top:-14px;
+  left:var(--confetti-left);
+  width:8px;
+  height:12px;
+  border-radius:2px;
+  background:var(--confetti-color);
+  opacity:.9;
+  animation:hatchConfettiFall 2.8s ease-in var(--confetti-delay) forwards;
+}
+@keyframes hatchConfettiFall {
+  to { transform:translate3d(var(--confetti-drift),90vh,0) rotate(var(--confetti-rotation)); opacity:0; }
+}
+
 @media (max-width: 800px) {
   .topbar { align-items:flex-start; }
   .top-actions { flex-wrap:wrap; justify-content:flex-end; }
@@ -598,4 +635,5 @@ dialog form .muted { font-size:12px; }
 
 @media (prefers-reduced-motion: reduce) {
   .sacrifice-james { animation:none; }
+  .hatch-confetti span { animation:none; }
 }
