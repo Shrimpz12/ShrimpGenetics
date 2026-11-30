@@ -236,7 +236,7 @@ button { cursor: pointer; }
   filter:drop-shadow(0 0 1px rgba(32,26,18,.9));
 }
 .shrimp-blink { z-index:5; opacity:0; animation: shrimpBlink 5s steps(1,end) infinite; }
-.tank-shrimp .swim-render { width:calc(150px * var(--asset-scale, 1)); height:calc(150px * var(--asset-scale, 1)); }
+.tank-shrimp .swim-render { width:100%; height:100%; }
 .swim-render { position:relative; width:calc(118px * var(--asset-scale, 1)); height:calc(118px * var(--asset-scale, 1)); margin:0 auto; }
 .swim-render img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
 .swim-render .swim-frame { opacity:0; animation:none; }
@@ -395,7 +395,7 @@ button { cursor: pointer; }
 .tank-wood { z-index:1; }
 .tank-rocks { z-index:2; }
 .tank-darkness { z-index:4; background:rgba(0,0,45,.4); }
-.tank-shrimp { position:absolute; z-index:5; width:calc(150px * var(--asset-scale, 1)); height:calc(150px * var(--asset-scale, 1)); padding:0; border:0; background:transparent; transition:left 1.2s linear, top 1.2s linear; }
+.tank-shrimp { position:absolute; z-index:5; width:120px; height:120px; padding:0; border:0; background:transparent; transition:left 1.2s linear, top 1.2s linear; }
 .tank-resident { position:absolute; z-index:5; width:120px; height:120px; padding:0; border:0; border-radius:0; background:transparent; }
 .tank-frontplant { z-index:6; }
 .tank-resident .swim-render { width:100%; height:100%; }

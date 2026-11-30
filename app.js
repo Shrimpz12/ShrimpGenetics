@@ -999,12 +999,12 @@ function artMarkup(shrimp, className="") {
   const isBaby=isShrimpBaby(shrimp);
   const usesBabySprites=babySpriteFamily(shrimp)!==null;
   const pair=idleSpritePair(shrimp);
-  const pattern=patternOverlaySprite(shrimp,"idle",0);
-  const patternSecond=patternOverlaySprite(shrimp,"idle",1);
-  const riliPattern=riliPatternSprite(shrimp,"idle",0);
-  const riliPatternSecond=riliPatternSprite(shrimp,"idle",1);
-  const pied=piedOverlaySprite(shrimp);
-  const mark=markSprite(shrimp);
+  const pattern=isBaby?null:patternOverlaySprite(shrimp,"idle",0);
+  const patternSecond=isBaby?null:patternOverlaySprite(shrimp,"idle",1);
+  const riliPattern=isBaby?null:riliPatternSprite(shrimp,"idle",0);
+  const riliPatternSecond=isBaby?null:riliPatternSprite(shrimp,"idle",1);
+  const pied=isBaby?null:piedOverlaySprite(shrimp);
+  const mark=isBaby?null:markSprite(shrimp);
   const feelers=extraFeelersSprite(shrimp);
   const isBlind=hasSpecialTrait(shrimp,"blind");
   const blindEye=!isBaby&&isBlind?"assets/traits/blindeye.png":null;
@@ -1053,22 +1053,24 @@ function swimMarkup(shrimp) {
   const isBaby=isShrimpBaby(shrimp);
   const usesBabySprites=babySpriteFamily(shrimp)!==null;
   const idle=idleSpritePair(shrimp);
-  const riliSwimFrames=frames.map((_,index)=>riliPatternSprite(shrimp,"swim",index));
-  const riliIdleFrames=idle.map((_,index)=>riliPatternSprite(shrimp,"idle",index));
-  const pied=piedOverlaySprite(shrimp);
-  const mark=markSprite(shrimp);
+  const patterns=isBaby?[]:frames.map((_,index)=>patternOverlaySprite(shrimp,"swim",index));
+  const idlePatterns=isBaby?[]:idle.map((_,index)=>patternOverlaySprite(shrimp,"idle",index));
+  const riliSwimFrames=isBaby?[]:frames.map((_,index)=>riliPatternSprite(shrimp,"swim",index));
+  const riliIdleFrames=isBaby?[]:idle.map((_,index)=>riliPatternSprite(shrimp,"idle",index));
+  const pied=isBaby?null:piedOverlaySprite(shrimp);
+  const mark=isBaby?null:markSprite(shrimp);
   const feelers=extraFeelersSprite(shrimp);
   const blindEye=!isBaby&&hasSpecialTrait(shrimp,"blind")?"assets/traits/blindeye.png":null;
   const nephilimHorns=!isBaby&&shrimp.species==="Nephilim"?"assets/Nephilimshrimp/Nephilimhorns.png":null;
   const accent=markAccentColor(shrimp);
   const albino=(shrimp.genotype?.albino?.reduce((a,b)=>a+b,0)>0);
   const eye=isBaby||hasSpecialTrait(shrimp,"blind")?null:albino?"assets/eyes/albino/albineeye.png":"assets/eyes/direction/eyeright.png";
-  return `<div class="swim-render ${isBaseNormalShrimp(shrimp)?"base-normal-shrimp":""} ${usesBabySprites?"baby-shrimp":""} ${traitRenderClasses(shrimp)}" style="--asset-scale:${assetScale(shrimp)};--morph-hue:${shrimpColorHue(shrimp)}deg;--morph-color:${morphColor(shrimp)};--pattern-color:${patternColor(shrimp)};--rili-color:${morphAccentColor(shrimp)};--mark-color:${accent};${traitRenderStyle(shrimp)}" role="img" aria-label="${escapeHtml(shrimp.coloration)} · ${escapeHtml(shrimpPattern(shrimp))}">
+  return `<div class="swim-render ${isBaseNormalShrimp(shrimp)?"base-normal-shrimp":""} ${usesBabySprites?"baby-shrimp":""} ${traitRenderClasses(shrimp)}" style="--morph-hue:${shrimpColorHue(shrimp)}deg;--morph-color:${morphColor(shrimp)};--pattern-color:${patternColor(shrimp)};--rili-color:${morphAccentColor(shrimp)};--mark-color:${accent};${traitRenderStyle(shrimp)}" role="img" aria-label="${escapeHtml(shrimp.coloration)} · ${escapeHtml(shrimpPattern(shrimp))}">
     ${frames.map((src,index)=>`<img class="swim-frame pose-frame shrimp-body-frame shrimp-swim-frame" src="${src}" data-frame="${index}" alt="">`).join("")}
     ${idle.map((src,index)=>`<img class="idle-frame pose-frame shrimp-body-frame" src="${src}" data-frame="${index}" alt="">`).join("")}
     ${nephilimHorns?`<img class="shrimp-nephilim-horns" src="${nephilimHorns}" alt="">`:""}
-    ${frames.map((_,index)=>`<img class="${patternOverlayClass(shrimp)} swim-frame pose-frame" src="${patternOverlaySprite(shrimp,"swim",index)}" data-frame="${index}" alt="">`).join("")}
-    ${idle.map((_,index)=>`<img class="${patternOverlayClass(shrimp)} idle-frame pose-frame" src="${patternOverlaySprite(shrimp,"idle",index)}" data-frame="${index}" alt="">`).join("")}
+    ${patterns.map((src,index)=>`<img class="${patternOverlayClass(shrimp)} swim-frame pose-frame" src="${src}" data-frame="${index}" alt="">`).join("")}
+    ${idlePatterns.map((src,index)=>`<img class="${patternOverlayClass(shrimp)} idle-frame pose-frame" src="${src}" data-frame="${index}" alt="">`).join("")}
     ${riliSwimFrames.map((src,index)=>src?`<img class="shrimp-rili-pattern swim-frame pose-frame" src="${src}" data-frame="${index}" alt="">`:"").join("")}
     ${riliIdleFrames.map((src,index)=>src?`<img class="shrimp-rili-pattern idle-frame pose-frame" src="${src}" data-frame="${index}" alt="">`:"").join("")}
     ${mark?`<img class="shrimp-mark" src="${mark}" alt="">`:""}
@@ -1622,8 +1624,10 @@ function startCollectionBlinking(view) {
 
 function renderBreed(view) {
   clearInterval(breedRefreshTimer);
-  const mother=state.collection.find(s=>s.id===breederMotherId);
-  const father=state.collection.find(s=>s.id===breederFatherId);
+  let mother=state.collection.find(s=>s.id===breederMotherId);
+  let father=state.collection.find(s=>s.id===breederFatherId);
+  if(mother&&isShrimpBaby(mother)) { breederMotherId=null; mother=null; }
+  if(father&&isShrimpBaby(father)) { breederFatherId=null; father=null; }
   const capacity=incubatorCapacity();
   const motherRemaining=shrimpBreedCooldownRemaining(mother);
   const fatherRemaining=shrimpBreedCooldownRemaining(father);
@@ -1650,7 +1654,7 @@ function renderBreed(view) {
       ${["Mother","Father"].map(role=>{
         const chosen=role==="Mother"?mother:father;
         const requiredGender=role==="Mother"?"Female":"Male";
-        const available=state.collection.filter(s=>s.gender===requiredGender);
+        const available=state.collection.filter(s=>s.gender===requiredGender&&!isShrimpBaby(s));
         return `<section class="breeder-slot"><h3>${role}</h3>
           ${chosen?artMarkup(chosen)+`<h3>${escapeHtml(shrimpName(chosen))}</h3><p class="muted" data-selected-breed-cooldown="${escapeHtml(chosen.id)}">${shrimpBreedCooldownRemaining(chosen)>0?`Ready in ${formatDuration(shrimpBreedCooldownRemaining(chosen))}`:"Ready to breed"}</p>`:`<p class="muted">No ${role.toLowerCase()} selected.</p>`}
           <div class="shrimp-picker">${available.map(s=>`<button class="picker-item ${chosen?.id===s.id?"active":""}" data-parent="${role}" data-id="${s.id}"><b>${escapeHtml(shrimpName(s))}</b><br><small>${escapeHtml(shrimpLineageLabel(s))} · ${escapeHtml(shrimpMorphLabel(s))}</small>${specialTraitLabels(s).length?`<br><small>${specialTraitLabels(s).map(escapeHtml).join(", ")}</small>`:""}<br><small class="picker-cooldown" data-breed-cooldown="${escapeHtml(s.id)}">${shrimpBreedCooldownRemaining(s)>0?`Ready in ${formatDuration(shrimpBreedCooldownRemaining(s))}`:"Ready to breed"}</small></button>`).join("")}</div>
@@ -1701,6 +1705,7 @@ function breedEgg() {
   const mother=state.collection.find(s=>s.id===breederMotherId);
   const father=state.collection.find(s=>s.id===breederFatherId);
   if(!mother||!father){setStatus("Choose both parents first.");return;}
+  if(isShrimpBaby(mother)||isShrimpBaby(father)){setStatus("Shrimp babies cannot breed until they are grown.");return;}
   const now=Date.now();
   const motherRemaining=shrimpBreedCooldownRemaining(mother,now);
   const fatherRemaining=shrimpBreedCooldownRemaining(father,now);
@@ -1965,7 +1970,7 @@ function renderAquarium(view) {
             ${tankShrimp.map((resident,index)=>{
               const [left,top]=tankSpots[index]||tankSpots[0];
               const isSelected=resident.id===shrimp?.id;
-              return `<button class="tank-shrimp${isSelected?"":" tank-resident"}" ${isSelected?'id="tankShrimp"':""} data-select-tank-shrimp="${escapeHtml(resident.id)}" data-start-left="${left}" data-start-top="${top}" style="--asset-scale:${assetScale(resident)};left:${left}%;top:${top}px" aria-label="${isSelected?escapeHtml(tankDisplayName(resident)):`Select ${escapeHtml(tankDisplayName(resident))}`}">${swimMarkup(resident)}</button>`;
+              return `<button class="tank-shrimp${isSelected?"":" tank-resident"}" ${isSelected?'id="tankShrimp"':""} data-select-tank-shrimp="${escapeHtml(resident.id)}" data-start-left="${left}" data-start-top="${top}" style="left:${left}%;top:${top}px" aria-label="${isSelected?escapeHtml(tankDisplayName(resident)):`Select ${escapeHtml(tankDisplayName(resident))}`}">${swimMarkup(resident)}</button>`;
             }).join("")}
             ${tankShrimp.length?"":`<p class="tank-empty-message">Select a shrimp from your collection to add it here.</p>`}
             <img class="tank-frontplant" src="assets/frontplant.png" alt="">
