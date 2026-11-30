@@ -749,13 +749,11 @@ function moveShrimpToTank(shrimpId,tankId) {
 }
 
 function viewShrimpInAquarium(shrimpId) {
-  const tank=state.tanks.find(item=>item.shrimpIds.includes(shrimpId))
+  let tank=state.tanks.find(item=>item.shrimpIds.includes(shrimpId))
     ||state.tanks.find(item=>item.shrimpIds.length<4);
   if(!tank) {
-    currentView="aquarium";
-    setStatus("All aquariums are full. Make room before viewing this shrimp.");
-    render();
-    return;
+    tank={id:uid("TANK"),name:`Tank ${state.tanks.length+1}`,shrimpIds:[],temperature:22,lights:true,rocks:false,driftwood:false};
+    state.tanks.push(tank);
   }
   if(!moveShrimpToTank(shrimpId,tank.id)) {
     setStatus("This tank is full (maximum 4 shrimp).");
@@ -1571,7 +1569,12 @@ function renderHub(view) {
     </div>`;
   view.querySelectorAll("[data-select]").forEach(card=>card.addEventListener("click",()=>{selectedShrimpId=card.dataset.select;render();}));
   view.querySelectorAll("[data-open-aquarium]").forEach(button=>button.onclick=()=>viewShrimpInAquarium(button.dataset.openAquarium));
-  view.querySelectorAll("[data-pick-battle]").forEach(b=>b.onclick=()=>{selectedShrimpId=b.dataset.pickBattle;currentView="battle";render();});
+  view.querySelectorAll("[data-pick-battle]").forEach(b=>b.onclick=()=>{
+    selectedShrimpId=b.dataset.pickBattle;
+    selectedBattleShrimpId=b.dataset.pickBattle;
+    currentView="battle";
+    render();
+  });
   view.querySelectorAll("[data-sell-shrimp]").forEach(button=>button.onclick=()=>sellShrimp(button.dataset.sellShrimp));
   startCollectionBlinking(view);
 }
@@ -2290,12 +2293,10 @@ function renderAquarium(view) {
 const BATTLE_CLASS_STATS = {
   Base:{Heavy:{hp:130,defense:70,speed:30},Average:{hp:100,defense:50,speed:50},Light:{hp:70,defense:25,speed:85}},
   Fluffy:{Heavy:{hp:145,defense:80,speed:20},Average:{hp:115,defense:65,speed:35},Light:{hp:85,defense:45,speed:65}},
-  Warm:{Heavy:{hp:115,defense:45,speed:45},Average:{hp:90,defense:35,speed:70},Light:{hp:75,defense:20,speed:95}},
-  Worm:{Heavy:{hp:80,defense:30,speed:25},Average:{hp:65,defense:20,speed:45},Light:{hp:50,defense:10,speed:70}}
+  Warm:{Heavy:{hp:115,defense:45,speed:45},Average:{hp:90,defense:35,speed:70},Light:{hp:75,defense:20,speed:95}}
 };
 
 function battleType(shrimp) {
-  if(isWormOnString(shrimp)) return "Worm";
   if(shrimp.developmentTrait==="Fluffy") return "Fluffy";
   if(shrimp.developmentTrait==="Prominent plates") return "Warm";
   return "Base";
@@ -2333,27 +2334,18 @@ function battleMoves(shrimp) {
       Heavy:{name:"Ram",damage:30,ailments:[["injury",1]]},
       Average:{name:"Slam",damage:25,ailments:[["bleeding",1]]},
       Light:{name:"Cutter",damage:15,hits:"multi",ailments:[["bleeding",0.5]]}
-    },
-    Worm:{
-      Heavy:{name:"Strangle",damage:20,ailments:[["suffocation",1],["out of breath",1],["fear",1]]},
-      Average:{name:"Chant",damage:0,effect:"chant"},
-      Light:{name:"Taunt",damage:15,ailments:[["confused",1],["anger",1]]}
     }
   };
   const baseMoves={
     Base:[{name:"Hit",damage:15},{name:"Snap",damage:10,ailments:[["flinch",1]]}],
     Fluffy:[{name:"Hit",damage:15},{name:"Flick",damage:10,ailments:[["confused",1]]}],
-    Warm:[{name:"Slash",damage:15},{name:"Snarl",damage:0,effect:"snarl"}],
-    Worm:[{name:"Just a lil Guy",damage:0,effect:"immune",defensive:true},{name:"Magic string",damage:30,ailments:[["confused",1]]}]
+    Warm:[{name:"Slash",damage:15},{name:"Snarl",damage:0,effect:"snarl"}]
   };
-  const special=type==="Worm"&&shrimp.name?.trim().toLowerCase()==="james"
-    ?{name:"Silli beam",damage:0,effect:"instakill"}
-    :{
-      Base:{name:"Bubbles",damage:20,hits:5,missChance:0.5,once:true},
-      Fluffy:{name:"Snowcoat",damage:20,ailments:[["itchy",1],["frozen",1]]},
-      Warm:{name:"Tumbleweed",damage:20,ailments:[["blinded",1],["sandy",1],["confused",1]],once:true},
-      Worm:{name:"The Summoning of James",damage:55,ailments:[["rainbow",1]]}
-    }[type];
+  const special={
+    Base:{name:"Bubbles",damage:20,hits:5,missChance:0.5,once:true},
+    Fluffy:{name:"Snowcoat",damage:20,ailments:[["itchy",1],["frozen",1]]},
+    Warm:{name:"Tumbleweed",damage:20,ailments:[["blinded",1],["sandy",1],["confused",1]],once:true}
+  }[type];
   return [
     ...baseMoves[type].map((move,index)=>({...move,category:`Base ${index+1}`})),
     {...sizeMoves[type][build],category:"Size"},
@@ -2461,9 +2453,6 @@ function resolveBattleMove(battleState,side,move) {
   if(move.name==="Tumbleweed") {
     battleState.visualEffect="tumbleweed";
     battleState.visualEffectUntilRound=battleState.round;
-  } else if(move.name==="The Summoning of James") {
-    battleState.visualEffect="rainbow";
-    battleState.visualEffectUntilRound=battleState.round+1;
   }
   if(move.name==="Guard") {
     battleState.guard=side;
@@ -2491,28 +2480,11 @@ function resolveBattleMove(battleState,side,move) {
     attacker.lastActedRound=battleState.round;
     return [`${attackerLabel}'s ${move.name} misses.`];
   }
-  if(move.effect==="immune") {
-    attacker.immuneUntilRound=battleState.round+1;
-    attacker.lastActedRound=battleState.round;
-    return [`${attackerLabel} uses Just a lil Guy and becomes immune for 2 turns.`];
-  }
   if(move.effect==="snarl") {
     attacker.attackMultiplier=1.5;
     attacker.attackBuffUntilRound=battleState.round+1;
     attacker.lastActedRound=battleState.round;
     return [`${attackerLabel} uses Snarl and gains 1.5x attack damage.`];
-  }
-  if(move.effect==="chant") {
-    attacker.attackMultiplier=5;
-    attacker.attackBuffUntilRound=battleState.round+1;
-    attacker.surviveRound=battleState.round;
-    attacker.lastActedRound=battleState.round;
-    return [`${attackerLabel} chants, gaining 5x attack and protection from being knocked out this turn.`];
-  }
-  if(move.effect==="instakill") {
-    setBattleHp(battleState,targetSide,0);
-    attacker.lastActedRound=battleState.round;
-    return [`${attackerLabel} fires Silli beam. ${targetLabel} is knocked out!`];
   }
   const targetIsImmune=target.immuneUntilRound>=battleState.round;
   const hitCount=move.hits==="multi"?2+Math.floor(Math.random()*3):(move.hits||1);
@@ -2850,13 +2822,11 @@ function renderBattleSelect(view) {
   view.querySelector("#startBattleButton")?.addEventListener("click",()=>{
     const player=state.collection.find(s=>s.id===selectedBattleShrimpId);
     if(!player){setStatus("Choose a shrimp first.");return;}
-    const opponentType=["Base","Fluffy","Warm","Worm"][Math.floor(Math.random()*4)];
-    const opponent=opponentType==="Worm"
-      ?migrateWormOnString({id:uid("WOAT")})
-      :newShrimp({
-        morphName:SHRIMP_MORPHS[Math.floor(Math.random()*SHRIMP_MORPHS.length)].name,
-        developmentTrait:opponentType==="Warm"?"Prominent plates":opponentType==="Fluffy"?"Fluffy":"Normal"
-      });
+    const opponentType=["Base","Fluffy","Warm"][Math.floor(Math.random()*3)];
+    const opponent=newShrimp({
+      morphName:SHRIMP_MORPHS[Math.floor(Math.random()*SHRIMP_MORPHS.length)].name,
+      developmentTrait:opponentType==="Warm"?"Prominent plates":opponentType==="Fluffy"?"Fluffy":"Normal"
+    });
     const playerCombat=newBattleCombatant(player);
     const opponentCombat=newBattleCombatant(opponent);
     battle={player,opponent,playerCombat,opponentCombat,pHp:playerCombat.stats.hp,oHp:opponentCombat.stats.hp,
