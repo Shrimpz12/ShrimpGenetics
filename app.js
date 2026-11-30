@@ -148,6 +148,7 @@ let aquariumFearPhaseStarted=0;
 const FAMILIARITY_DECAY_MS=120000;
 const FAMILIARITY_DECAY_AMOUNT=5;
 const MAX_REPUTATION=100;
+const REPUTATION_STATE_VERSION=1;
 const FACTION_SHRIMP_UNLOCK_REPUTATION=MAX_REPUTATION;
 const SACRIFICE_REPUTATION_GAIN=5;
 const MORPH_IMPORT_COST=10000;
@@ -468,7 +469,8 @@ function defaultState() {
     eggs:[],
     market:[],
     upgrades:normalizedUpgradeLevels(),
-    reputation:{devil:95,god:95},
+    reputation:{devil:0,god:0},
+    reputationVersion:REPUTATION_STATE_VERSION,
     selectedTankShrimp:null,
     tank:{temperature:22,lights:true,rocks:false,driftwood:false},
     tanks:[],
@@ -671,10 +673,18 @@ function migrateAppearance() {
   state.market=Array.isArray(state.market)?state.market:[];
   state.upgrades=normalizedUpgradeLevels(state.upgrades);
   delete state.nextBreedAt;
-  state.reputation={
-    devil:95,
-    god:95
+  const savedReputation=state.reputation||{};
+  const reputationIsCurrent=state.reputationVersion===REPUTATION_STATE_VERSION;
+  const normalizeReputation=value=>{
+    if(!reputationIsCurrent) return value===MAX_REPUTATION?MAX_REPUTATION:0;
+    const amount=Number(value);
+    return Number.isFinite(amount)?Math.floor(Math.min(MAX_REPUTATION,Math.max(0,amount))):0;
   };
+  state.reputation={
+    devil:normalizeReputation(savedReputation.devil),
+    god:normalizeReputation(savedReputation.god)
+  };
+  state.reputationVersion=REPUTATION_STATE_VERSION;
   state.tank={temperature:22,lights:true,rocks:false,driftwood:false,...(state.tank||{})};
   if(!Array.isArray(state.tanks)||!state.tanks.length) {
     state.tanks=[{
