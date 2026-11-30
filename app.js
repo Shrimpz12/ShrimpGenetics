@@ -71,7 +71,7 @@ function battleCoinReward() {
 
 function clutchSizeForFreeSlots(freeSlots,roll=Math.random()) {
   if(freeSlots<=0) return 0;
-  return Math.min(1+Math.floor(roll*5),Math.floor(freeSlots));
+  return Math.min(3+Math.floor(roll*6),Math.floor(freeSlots));
 }
 
 function formatDuration(milliseconds) {
@@ -96,14 +96,15 @@ function morphGeneKey(morph) {
   const slug=morph.name.toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
   return `morph_${slug}`;
 }
-const SPECIAL_TRAITS = ["extra_feelers","blind","dull","large_eyes","vibrant"];
+const SPECIAL_TRAITS = ["extra_feelers","blind","dull","large_eyes","vibrant","bioluminescence"];
 const SUPER_TRAITS = ["extra_feelers","dull","vibrant"];
 const TRAIT_LABELS = {
   extra_feelers:"Extra feelers",
   blind:"Blind",
   dull:"Dull",
   large_eyes:"Large eyes",
-  vibrant:"Vibrant"
+  vibrant:"Vibrant",
+  bioluminescence:"Bioluminescence"
 };
 const SHRIMP_SPECIES = ["Normal","Angelic","Devil","Nephilim"];
 const FACTION_SPECIES_COST = 1000;
@@ -333,6 +334,14 @@ function hasSpecialTrait(shrimp,trait) {
   return SPECIAL_TRAITS.includes(trait)&&traitAlleleCount(shrimp,trait)>0;
 }
 
+function shrimpLivesInDarkness(shrimp) {
+  return state.tanks.some(tank=>tank.shrimpIds.includes(shrimp.id)&&!tank.lights);
+}
+
+function parentsBreedInDarkness(mother,father) {
+  return shrimpLivesInDarkness(mother)&&shrimpLivesInDarkness(father);
+}
+
 function specialTraitLabels(shrimp) {
   return SPECIAL_TRAITS.filter(trait=>hasSpecialTrait(shrimp,trait)).map(trait=>
     `${SUPER_TRAITS.includes(trait)&&traitAlleleCount(shrimp,trait)>1?"Super ":""}${TRAIT_LABELS[trait]}`
@@ -343,7 +352,8 @@ function mutationLabels(shrimp,mother,father) {
   return TRAITS.filter(trait=>
     traitAlleleCount(shrimp,trait)>0&&
     traitAlleleCount(mother,trait)===0&&
-    traitAlleleCount(father,trait)===0
+    traitAlleleCount(father,trait)===0&&
+    !(trait==="bioluminescence"&&parentsBreedInDarkness(mother,father))
   ).map(trait=>TRAIT_LABELS[trait]||MORPH_BY_GENE.get(trait)?.name||trait.replace(/_/g," "));
 }
 
@@ -1479,6 +1489,7 @@ function render() {
   if (currentView==="eggs") renderEggs(view);
   if (currentView==="market") renderMarket(view);
   if (currentView==="aquarium") renderAquarium(view);
+  if (currentView==="wildcatch") renderWildCatch(view);
   if (currentView==="battle") renderBattle(view);
   if (currentView==="sacrifice") renderSacrifice(view);
   if (currentView==="upgrades") renderUpgrades(view);
@@ -1792,6 +1803,7 @@ function createOffspringShrimp(mother,father) {
       genotype[trait]=[1,0];
     }
   }
+  if(parentsBreedInDarkness(mother,father)) genotype.bioluminescence=[1,1];
   const alleles=[];
   const active=[];
   TRAITS.forEach(t=>{
@@ -1975,7 +1987,40 @@ function renderMarket(view) {
   });
 }
 
+function renderWildCatch(view) {
+  view.innerHTML=`<section class="wild-catch-panel" aria-labelledby="wildCatchTitle">
+    <div class="wild-catch-bubbles" aria-hidden="true">
+      <span style="--bubble-left:12%;--bubble-size:18px;--bubble-delay:-1s"></span>
+      <span style="--bubble-left:27%;--bubble-size:10px;--bubble-delay:-4s"></span>
+      <span style="--bubble-left:76%;--bubble-size:15px;--bubble-delay:-2s"></span>
+      <span style="--bubble-left:91%;--bubble-size:9px;--bubble-delay:-5s"></span>
+    </div>
+    <div class="wild-catch-content">
+      <span class="wild-catch-kicker">A new habitat awaits</span>
+      <h2 id="wildCatchTitle">Wild Catch</h2>
+      <p>Explore untamed waters and discover shrimp beyond your aquariums.</p>
+      <div class="wild-catch-status">Coming soon</div>
+      <p class="wild-catch-note">This area is being prepared. Your collection and aquariums are safe.</p>
+    </div>
+    <div class="wild-catch-reef" aria-hidden="true"></div>
+  </section>`;
+}
+
 function renderAquarium(view) {
+  const existingTank=view.querySelector("#tank");
+  if(existingTank?.dataset.tankId&&existingTank.clientWidth) {
+    const tankId=existingTank.dataset.tankId;
+    view.querySelectorAll(".tank-shrimp").forEach(element=>{
+      const left=Number.parseFloat(getComputedStyle(element).left);
+      const top=Number.parseFloat(getComputedStyle(element).top);
+      if(Number.isFinite(left)&&Number.isFinite(top)) {
+        aquariumShrimpPositions.set(
+          aquariumPositionKey(tankId,element.dataset.selectTankShrimp),
+          [left/existingTank.clientWidth*100,top]
+        );
+      }
+    });
+  }
   clearInterval(aquariumFamiliarityTimer);
   clearInterval(aquariumFrameTimer);
   clearInterval(aquariumMoveTimer);
@@ -2029,15 +2074,23 @@ function renderAquarium(view) {
               <button class="secondary" id="renameTankButton">Rename</button>
             </div>
           </div>
-          <div class="tank" id="tank">
+          <div class="tank${tank.lights?"":" lights-off"}" id="tank" data-tank-id="${escapeHtml(tank.id)}">
             <img class="tank-bg" src="assets/tank.png" alt="">
+            <div class="tank-bubbles" aria-hidden="true">
+              <span style="--bubble-left:14%;--bubble-size:8px;--bubble-delay:-2s"></span>
+              <span style="--bubble-left:32%;--bubble-size:5px;--bubble-delay:-6s"></span>
+              <span style="--bubble-left:53%;--bubble-size:10px;--bubble-delay:-4s"></span>
+              <span style="--bubble-left:72%;--bubble-size:6px;--bubble-delay:-1s"></span>
+              <span style="--bubble-left:88%;--bubble-size:9px;--bubble-delay:-7s"></span>
+            </div>
             ${tank.driftwood?`<img class="tank-decoration tank-wood" src="assets/wood.png" alt="">`:""}
             ${tank.rocks?`<img class="tank-decoration tank-rocks" src="assets/rocks.png" alt="">`:""}
             ${tank.lights?"":`<div class="tank-darkness"></div>`}
             ${tankShrimp.map((resident,index)=>{
               const [left,top]=aquariumShrimpPositions.get(aquariumPositionKey(tank.id,resident.id))||tankSpots[index]||tankSpots[0];
               const isSelected=resident.id===shrimp?.id;
-              return `<button class="tank-shrimp${isSelected?"":" tank-resident"}" ${isSelected?'id="tankShrimp"':""} data-select-tank-shrimp="${escapeHtml(resident.id)}" data-start-left="${left}" data-start-top="${top}" style="left:${left}%;top:${top}px" aria-label="${isSelected?escapeHtml(tankDisplayName(resident)):`Select ${escapeHtml(tankDisplayName(resident))}`}">${swimMarkup(resident)}</button>`;
+              const isBioluminescent=hasSpecialTrait(resident,"bioluminescence");
+              return `<button class="tank-shrimp${isSelected?"":" tank-resident"}${isBioluminescent?" bioluminescent-shrimp":""}" ${isSelected?'id="tankShrimp"':""} data-select-tank-shrimp="${escapeHtml(resident.id)}" data-start-left="${left}" data-start-top="${top}" style="left:${left}%;top:${top}px" aria-label="${isSelected?escapeHtml(tankDisplayName(resident)):`Select ${escapeHtml(tankDisplayName(resident))}`}">${swimMarkup(resident)}</button>`;
             }).join("")}
             ${tankShrimp.length?"":`<p class="tank-empty-message">Select a shrimp from your collection to add it here.</p>`}
             <img class="tank-frontplant" src="assets/frontplant.png" alt="">
@@ -2184,12 +2237,22 @@ function renderAquarium(view) {
     let nextFearAt=0;
     let spritesReady=false;
     const renderElementFrame=(element,movingNow,frame=0)=>{
+      const fallbackFrames=new Set();
+      if(movingNow) {
+        element.querySelectorAll(`.swim-frame[data-frame="${frame}"]`).forEach(image=>{
+          if(image.naturalWidth>0) return;
+          const layerClass=["shrimp-body-frame","shrimp-pattern","shrimp-rili-pattern"]
+            .find(className=>image.classList.contains(className));
+          const fallback=layerClass?element.querySelector(`.idle-frame.${layerClass}`):null;
+          if(fallback?.naturalWidth>0) fallbackFrames.add(fallback);
+        });
+      }
       element.classList.toggle("is-swimming",movingNow);
       element.classList.toggle("is-idle",!movingNow);
       element.querySelectorAll(".pose-frame").forEach(image=>{
         const correctPose=image.classList.contains(movingNow?"swim-frame":"idle-frame");
         const isCurrent=correctPose&&Number(image.dataset.frame)===frame;
-        image.style.opacity=isCurrent?1:0;
+        image.style.opacity=isCurrent||fallbackFrames.has(image)?1:0;
       });
     };
     const renderFrame=(movingNow,frame=0)=>renderElementFrame(moving,movingNow,frame);
