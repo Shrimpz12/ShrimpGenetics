@@ -1008,7 +1008,7 @@ function artMarkup(shrimp, className="") {
   const mark=isBaby?null:markSprite(shrimp);
   const feelers=extraFeelersSprite(shrimp);
   const isBlind=hasSpecialTrait(shrimp,"blind");
-  const blindEye=!isBaby&&isBlind?"assets/traits/blindeye.png":null;
+  const blindEye=isBlind?"assets/traits/blindeye.png":null;
   const babyEyeFallback=isBaby&&!usesBabySprites&&!isBlind;
   const nephilimHorns=!isBaby&&shrimp.species==="Nephilim"?"assets/Nephilimshrimp/Nephilimhorns.png":null;
   const accent=markAccentColor(shrimp);
@@ -1061,7 +1061,7 @@ function swimMarkup(shrimp) {
   const pied=piedOverlaySprite(shrimp);
   const mark=isBaby?null:markSprite(shrimp);
   const feelers=extraFeelersSprite(shrimp);
-  const blindEye=!isBaby&&hasSpecialTrait(shrimp,"blind")?"assets/traits/blindeye.png":null;
+  const blindEye=hasSpecialTrait(shrimp,"blind")?"assets/traits/blindeye.png":null;
   const nephilimHorns=!isBaby&&shrimp.species==="Nephilim"?"assets/Nephilimshrimp/Nephilimhorns.png":null;
   const accent=markAccentColor(shrimp);
   const albino=(shrimp.genotype?.albino?.reduce((a,b)=>a+b,0)>0);
@@ -1262,10 +1262,11 @@ function recolorImage(image,targetHex,kind="body",invertGreen=false) {
       if(pixels.data[i+3]<20) continue;
       const r=pixels.data[i],g=pixels.data[i+1],b=pixels.data[i+2];
       if(kind==="pattern") {
-        const source=image.classList.contains("fluffy-pattern-mask")?[45,45,128]
-          :image.classList.contains("devil-pattern-mask")?[46,46,176]
-          :[9,5,247];
-        if(r===source[0]&&g===source[1]&&b===source[2]) {
+        const sources=image.closest(".baby-shrimp")?[[46,46,176],[9,5,247]]
+          :[image.classList.contains("fluffy-pattern-mask")?[45,45,128]
+            :image.classList.contains("devil-pattern-mask")?[46,46,176]
+            :[9,5,247]];
+        if(sources.some(source=>r===source[0]&&g===source[1]&&b===source[2])) {
           pixels.data[i]=target[0];
           pixels.data[i+1]=target[1];
           pixels.data[i+2]=target[2];
