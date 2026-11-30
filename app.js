@@ -108,6 +108,7 @@ const TRAIT_LABELS = {
 const SHRIMP_SPECIES = ["Normal","Angelic","Devil","Nephilim"];
 const FACTION_SPECIES_COST = 1000;
 const BASE_SHRIMP_SELL_VALUE = 100;
+const SHRIMP_SPECIES_SELL_MULTIPLIER = {Normal:1,Angelic:1.5,Devil:1.5,Nephilim:3};
 const TRAITS = [...new Set([...SHRIMP_MORPHS.map(morphGeneKey),...SPECIAL_TRAITS])];
 const MORPH_BY_NAME = new Map(SHRIMP_MORPHS.map(morph=>[morph.name,morph]));
 const MORPH_BY_GENE = new Map(SHRIMP_MORPHS.map(morph=>[morphGeneKey(morph),morph]));
@@ -1375,7 +1376,19 @@ function shrimpMorphLabel(shrimp) {
 }
 
 function shrimpSellValue(shrimp) {
-  let multiplier=1;
+  const morphCount=expressedMorphs(shrimp).length;
+  const recessiveCarrierCount=SHRIMP_MORPHS.filter(morph=>
+    geneInheritance(morphGeneKey(morph))==="recessive"&&traitAlleleCount(shrimp,morphGeneKey(morph))===1
+  ).length;
+  const extraMutationCount=["extra_feelers","large_eyes"].filter(trait=>traitAlleleCount(shrimp,trait)>0).length;
+  const extraFeelersAlleles=traitAlleleCount(shrimp,"extra_feelers");
+  let multiplier=(SHRIMP_SPECIES_SELL_MULTIPLIER[shrimp.species]??1)*(
+    1+
+    Math.max(0,morphCount-1)*0.25+
+    recessiveCarrierCount*0.1+
+    extraMutationCount*0.2+
+    (extraFeelersAlleles>1?0.1:0)
+  );
   const dull=traitAlleleCount(shrimp,"dull");
   const vibrant=traitAlleleCount(shrimp,"vibrant");
   if(dull) multiplier*=dull>1?0.7:0.8;
@@ -1572,6 +1585,7 @@ function renderHub(view) {
           <p><b>Length:</b> ${selected.size.toFixed(1)} cm</p>
           <p><b>Weight:</b> ${selected.weight.toFixed(2)} g</p>
           <p><b>Familiarity:</b> ${selected.familiarity}%</p>
+          <p class="muted">Sale value increases with rare lineages, extra morphs, mutation carriers, and positive traits. Dull lowers the price; Vibrant raises it.</p>
           <div class="detail-actions">
             <button class="primary" data-open-aquarium="${selected.id}">View in Aquarium</button>
             <button class="secondary" data-pick-battle="${selected.id}">Send to Arena</button>
