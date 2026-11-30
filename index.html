@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Snakestuff Shrimp Breeder</title>
+  <link rel="stylesheet" href="style.css?v=43">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">GENETIC SHRIMP COMPANY</div>
+        <h1>Shrimp Breeder</h1>
+      </div>
+      <div class="top-actions">
+        <span class="device-user" id="deviceUserLabel">Not logged in</span>
+        <button class="icon-button" id="loginButton" title="Choose a username saved on this device">Log in</button>
+        <div class="wallet"><span>Coins</span><strong id="walletCoins">500</strong></div>
+        <button class="icon-button" id="saveButton" title="Save game">Save</button>
+        <button class="icon-button" id="resetButton" title="Reset game">Reset</button>
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="Game areas">
+      <button class="tab active" data-view="hub">Collection</button>
+      <button class="tab" data-view="breed">Breeder</button>
+      <button class="tab" data-view="eggs">Egg Incubator</button>
+      <button class="tab" data-view="market">Marketplace</button>
+      <button class="tab" data-view="aquarium">Aquarium</button>
+      <button class="tab" data-view="battle">Arena</button>
+      <button class="tab" data-view="sacrifice">Sacrifice</button>
+      <button class="tab" data-view="upgrades">Upgrades</button>
+    </nav>
+
+    <section id="statusBar" class="status-bar" aria-live="polite"></section>
+    <section id="gameView" class="game-view"></section>
+  </main>
+
+  <dialog id="confirmDialog">
+    <h2>Reset this game?</h2>
+    <p>This clears your browser save and starts a new collection.</p>
+    <div class="dialog-actions">
+      <button id="cancelReset" class="secondary">Cancel</button>
+      <button id="confirmReset" class="danger">Reset</button>
+    </div>
+  </dialog>
+
+  <dialog id="loginDialog">
+    <form id="loginForm">
+      <h2>Device profile</h2>
+      <p>Your username and game progress are saved on this device only. No password or online account is used.</p>
+      <label for="savedUserPicker">Saved usernames</label>
+      <select id="savedUserPicker">
+        <option value="">Enter a username</option>
+      </select>
+      <label for="usernameInput">Username</label>
+      <input id="usernameInput" name="username" maxlength="20" autocomplete="username" required>
+      <p class="muted">Use 2–20 letters, numbers, spaces, underscores, or hyphens.</p>
+      <div class="dialog-actions">
+        <button type="button" class="secondary" id="cancelLogin">Cancel</button>
+        <button type="submit" class="primary">Continue</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="sacrificeDialog" class="sacrifice-dialog" aria-labelledby="sacrificeDialogTitle">
+    <form id="sacrificeForm">
+      <h2 id="sacrificeDialogTitle">Choose a shrimp to sacrifice</h2>
+      <label for="sacrificeShrimpSelect">Shrimp from your collection</label>
+      <select id="sacrificeShrimpSelect" required></select>
+      <p class="muted">The selected shrimp will be removed from your collection.</p>
+      <div class="dialog-actions">
+        <button type="button" class="secondary" id="cancelSacrifice">Cancel</button>
+        <button type="submit" class="primary">Sacrifice</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="morphs.js"></script>
+  <script src="app.js?v=69"></script>
+</body>
+</html>

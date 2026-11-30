@@ -1,0 +1,15 @@
+# Local game profile data
+save_data.json
+py/save_data.json
+
+# Python-generated files
+__pycache__/
+*.py[cod]
+
+# Local environments and editor files
+.venv/
+venv/
+.vscode/
+
+# Generated packages
+*.zip

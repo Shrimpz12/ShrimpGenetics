@@ -1,0 +1,623 @@
+:root {
+  --ink: #28262b;
+  --cream: #f4ecdc;
+  --paper: #fffaf0;
+  --green: #2f7d62;
+  --green-dark: #1e5545;
+  --orange: #d77741;
+  --red: #b94d4d;
+  --line: #c9bfa7;
+}
+
+@font-face {
+  font-family: "Pixel Shrimp";
+  src: url("assets/fonts/slkscr.ttf") format("truetype");
+  font-display: swap;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  font-family: "Pixel Shrimp", Georgia, serif;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(255,255,255,.7), transparent 26rem),
+    linear-gradient(135deg, #dce7dc, #b9cbbd);
+}
+
+button, input { font: inherit; }
+button { cursor: pointer; }
+
+.game-shell {
+  width: min(1180px, calc(100% - 24px));
+  margin: 12px auto;
+  min-height: calc(100vh - 24px);
+  background: var(--cream);
+  border: 3px solid #5a5141;
+  border-radius: 12px;
+  box-shadow: 0 14px 35px rgba(48, 54, 46, .25);
+  overflow: hidden;
+}
+
+.topbar {
+  min-height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 24px;
+  color: #fffaf0;
+  background: #315e50;
+  border-bottom: 5px solid #e1b96e;
+}
+
+.topbar h1 { margin: 2px 0 0; font-size: clamp(27px, 4vw, 42px); line-height: 1; }
+.eyebrow { font-family: "Trebuchet MS", sans-serif; font-size: 11px; letter-spacing: 3px; opacity: .85; }
+.top-actions { display: flex; align-items: center; gap: 8px; }
+.device-user { max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:"Trebuchet MS",sans-serif; font-size:12px; }
+.wallet { min-width: 100px; text-align: right; margin-right: 8px; }
+.wallet span { display: block; font-family: "Trebuchet MS", sans-serif; font-size: 11px; text-transform: uppercase; }
+.wallet strong { color: #ffd98a; font-size: 22px; }
+
+.icon-button, .secondary, .danger {
+  border: 1px solid #211f1c;
+  border-radius: 7px;
+  padding: 9px 13px;
+  background: #f6eedb;
+  color: var(--ink);
+  box-shadow: 2px 2px 0 #211f1c;
+}
+.icon-button:active, .primary:active, .secondary:active { transform: translate(2px, 2px); box-shadow: none; }
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  background: #d4c6a7;
+  border-bottom: 2px solid #6d6250;
+}
+.tab {
+  min-height: 48px;
+  border: 0;
+  border-right: 1px solid #a99d84;
+  background: transparent;
+  font-weight: bold;
+  color: #514938;
+}
+.tab:last-child { border-right: 0; }
+.tab.active { background: var(--paper); color: #1e5545; border-bottom: 4px solid #dc9659; }
+
+.status-bar {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  padding: 8px 22px;
+  background: #ebe0c4;
+  border-bottom: 1px solid #bdb18f;
+  font-family: "Trebuchet MS", sans-serif;
+  font-size: 14px;
+}
+
+.game-view { min-height: 610px; padding: 22px; background: var(--paper); }
+.view-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+.view-header h2 { margin:0; }
+.muted { color: #776f60; }
+
+.sacrifice-panels { display:grid; justify-items:center; gap:18px; }
+.sacrifice-panel {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  width:95%;
+  aspect-ratio:4 / 1;
+  border:2px solid;
+  border-radius:8px;
+  padding:12px;
+  text-align:center;
+}
+.sacrifice-panel h2 { margin:0; font-size:clamp(20px,3vw,30px); }
+.sacrifice-devil { color:#fff; border-color:#390711; background:linear-gradient(145deg,#8b1028,#510713); }
+.sacrifice-god { color:#111; border-color:#4389ad; background:linear-gradient(145deg,#a8e3ff,#65b9e8); }
+.sacrifice-james {
+  color:#111;
+  border-color:#55406f;
+  background:linear-gradient(110deg,#ff7777,#ffc477,#ffff82,#85ed9d,#85caff,#bd91ff,#ff9cdb);
+  background-size:300% 100%;
+  animation:sacrificeRainbow 8s linear infinite;
+}
+.sacrifice-james-title { font-family:"Trebuchet MS",sans-serif; }
+.sacrifice-reputation { width:min(100%,520px); text-align:left; }
+.reputation-label { display:flex; justify-content:space-between; gap:10px; margin-bottom:4px; }
+.reputation-track { height:16px; overflow:hidden; border:1px solid currentColor; border-radius:99px; background:rgba(0,0,0,.2); }
+.reputation-track span { display:block; height:100%; background:#4d9d3e; transition:width .25s ease; }
+.sacrifice-action { min-width:140px; }
+.sacrifice-action:disabled { cursor:not-allowed; opacity:.6; }
+.sacrifice-dialog form { min-width:min(360px,75vw); }
+.sacrifice-dialog label { display:grid; gap:6px; font-weight:bold; }
+.sacrifice-dialog select { width:100%; }
+.sacrifice-dialog h2 { margin:0; }
+.sacrifice-dialog p { margin:0; }
+.sacrifice-dialog .primary:disabled { cursor:not-allowed; opacity:.6; }
+.sacrifice-dialog .dialog-actions { margin-top:4px; }
+
+.worm-walk { position:relative; width:calc(118px * var(--worm-scale, 1)); height:calc(118px * var(--worm-scale, 1)); margin:0 auto; animation:shrimpBob 1.5s ease-in-out infinite; }
+.worm-swim-render .worm-walk { animation:none; }
+.worm-idle-frame, .worm-walk-frame, .worm-walk .worm-eye, .worm-james-hat {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none;
+}
+.worm-james-hat { z-index:7; }
+.worm-idle-frame { opacity:0; filter:hue-rotate(var(--worm-hue-rotation,0deg)) saturate(1.7) brightness(1.05); }
+.worm-idle-frame:nth-child(1) { animation:idleFrameA 1.5s steps(1,end) infinite; }
+.worm-idle-frame:nth-child(2) { animation:idleFrameB 1.5s steps(1,end) infinite; }
+.worm-walk-frame { opacity:0; filter:hue-rotate(var(--worm-hue-rotation,0deg)) saturate(1.7) brightness(1.05); }
+.worm-walk .worm-eye { z-index:6; }
+.worm-walk-frame:nth-child(3) { animation:wormWalkFrame 800ms steps(1,end) infinite; }
+.worm-walk-frame:nth-child(4) { animation:wormWalkFrame 800ms steps(1,end) 200ms infinite; }
+.worm-walk-frame:nth-child(5) { animation:wormWalkFrame 800ms steps(1,end) 400ms infinite; }
+.worm-walk-frame:nth-child(6) { animation:wormWalkFrame 800ms steps(1,end) 600ms infinite; }
+
+.sacrifice-dialog::backdrop {
+  background:rgba(25,20,18,.55);
+}
+
+.collection-layout {
+  display: grid;
+  grid-template-columns: 1fr 260px;
+  gap: 18px;
+}
+.storage-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.shrimp-card {
+  position: relative;
+  min-height: 190px;
+  border: 2px solid #948969;
+  border-radius: 10px;
+  background: linear-gradient(#fffdf5, #eee3c8);
+  padding: 10px;
+  text-align: center;
+  overflow: hidden;
+  cursor:pointer;
+}
+.shrimp-card.selected { border-color: var(--green); box-shadow: 0 0 0 3px rgba(47,125,98,.18); }
+.shrimp-card button { width: 100%; }
+.shrimp-card h3 { margin: 4px 0 2px; font-size: 16px; }
+.shrimp-card p { margin: 3px 0; font-size: 13px; }
+.shrimp-art {
+  height: 105px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at center, rgba(255,255,255,.9), transparent 65%);
+}
+.shrimp-art img { width: 118px; height: 118px; object-fit: contain; image-rendering: auto; }
+.shrimp-render {
+  position: relative;
+  width: calc(118px * var(--asset-scale, 1));
+  height: calc(118px * var(--asset-scale, 1));
+  margin: 0 auto;
+  isolation: isolate;
+  animation: shrimpBob 1.5s ease-in-out infinite;
+}
+.shrimp-render img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.shrimp-render .idle-a { opacity:1; animation: idleFrameA 1.5s steps(1,end) infinite; }
+.shrimp-render .idle-b { opacity:0; animation: idleFrameB 1.5s steps(1,end) infinite; }
+.shrimp-render .pattern-idle-a { opacity:1; animation: idleFrameA 1.5s steps(1,end) infinite; }
+.shrimp-render .pattern-idle-b { opacity:0; animation: idleFrameB 1.5s steps(1,end) infinite; }
+.shrimp-nephilim-horns { z-index:1; }
+.shrimp-pattern { z-index:2; }
+.shrimp-rili-pattern { z-index:2; }
+.shrimp-mark { z-index:3; }
+.shrimp-pied { z-index:4; }
+.shrimp-eye, .shrimp-blind-eye { z-index:5; }
+.shrimp-extra-feelers { z-index:6; }
+.shrimp-render .shrimp-base,
+.shrimp-render .shrimp-pattern,
+.shrimp-render .shrimp-rili-pattern,
+.shrimp-render .shrimp-mark,
+.shrimp-render .shrimp-pied,
+.swim-render .shrimp-body-frame,
+.swim-render .shrimp-pattern,
+.swim-render .shrimp-rili-pattern,
+.swim-render .shrimp-mark,
+.swim-render .shrimp-pied {
+  filter:grayscale(var(--trait-grayscale,0)) saturate(var(--trait-saturation,1));
+}
+.shrimp-eye { transform:scale(var(--eye-scale,1)); transform-origin:50% 50%; }
+.collection-layout .shrimp-eye {
+  transform-origin:26.6% 39.8%;
+  filter:drop-shadow(0 0 1px rgba(32,26,18,.9));
+}
+.collection-layout .baby-eye,
+.collection-layout .baby-eye-frame {
+  transform:scale(.8);
+  transform-origin:26.6% 39.8%;
+}
+.collection-layout .blink-frame {
+  opacity:0;
+  z-index:7;
+  transform:scale(var(--eye-scale,1));
+  transform-origin:26.6% 39.8%;
+  filter:drop-shadow(0 0 1px rgba(32,26,18,.9));
+}
+.shrimp-blink { z-index:5; opacity:0; animation: shrimpBlink 5s steps(1,end) infinite; }
+.tank-shrimp .swim-render { width:calc(150px * var(--asset-scale, 1)); height:calc(150px * var(--asset-scale, 1)); }
+.swim-render { position:relative; width:calc(118px * var(--asset-scale, 1)); height:calc(118px * var(--asset-scale, 1)); margin:0 auto; }
+.worm-swim-render { display:grid; place-items:center; }
+.swim-render img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+.swim-render .swim-frame { opacity:0; animation:none; }
+.swim-render .shrimp-eye { z-index:5; }
+.swim-render .emotion-effect, .swim-render .emotion-mark { opacity:0; z-index:8; }
+.swim-render .emotion-mark { z-index:9; }
+.swim-render.emotion-blush .blush-effect,
+.swim-render.emotion-scared .scared-effect,
+.swim-render.emotion-confused .confused-effect,
+.swim-render.emotion-confused .confused-mark,
+.swim-render.emotion-scared .surprised-effect,
+.swim-render.emotion-scared .surprised-mark { opacity:1; }
+.tank-shrimp { animation: swimmingBob 1.2s ease-in-out infinite; }
+.tank-shrimp.facing-left .swim-render { transform: scaleX(-1); }
+.tank-shrimp.facing-right .swim-render { transform: scaleX(1); }
+
+@keyframes shrimpBob {
+  0%,100% { transform: translateY(3px); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes aquariumIdle { 0%,100% { translate:0 2px; } 50% { translate:0 -6px; } }
+@keyframes aquariumSwim { 0%,100% { translate:0 -2px; } 50% { translate:0 2px; } }
+@keyframes idleFrameA { 0%,49% { opacity:1; } 50%,100% { opacity:0; } }
+@keyframes idleFrameB { 0%,49% { opacity:0; } 50%,100% { opacity:1; } }
+@keyframes shrimpBlink {
+  0%,86%,100% { opacity:0; }
+  87%,92% { opacity:1; }
+}
+@keyframes sacrificeRainbow { to { background-position:300% 50%; } }
+@keyframes wormWalkFrame { 0%,24.99% { opacity:1; } 25%,100% { opacity:0; } }
+.pattern-dot {
+  display:inline-block; width:10px; height:10px; border-radius:50%;
+  margin-right:5px; border:1px solid rgba(0,0,0,.25);
+}
+
+.detail-panel {
+  border: 2px solid #948969;
+  border-radius: 10px;
+  background: #eee4ca;
+  padding: 14px;
+}
+.detail-panel h3 { margin-top: 0; }
+.detail-panel .primary, .primary {
+  border: 1px solid #17372e;
+  border-radius: 7px;
+  background: var(--green);
+  color: white;
+  padding: 9px 12px;
+  box-shadow: 2px 2px 0 #17372e;
+  font-weight: bold;
+}
+.detail-actions { display: grid; gap: 8px; margin-top: 12px; }
+
+.breeder-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.breeder-slot {
+  min-height: 310px;
+  border: 2px dashed #8e8468;
+  border-radius: 12px;
+  padding: 14px;
+  background: #f5eddc;
+}
+.breeder-slot h3 { margin-top: 0; }
+.trait-guide { margin:0 0 16px; padding:12px 14px; border:1px solid #b2a889; border-radius:8px; background:#eee4ca; }
+.trait-guide summary { cursor:pointer; font-weight:bold; }
+.trait-guide ul { margin:10px 0; padding-left:22px; }
+.trait-guide li { margin:5px 0; }
+.trait-guide p { margin:8px 0 0; color:#776f60; font-size:13px; line-height:1.45; }
+.shrimp-picker { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; max-height:245px; overflow:auto; }
+.picker-item {
+  border:1px solid #aaa080; border-radius:8px; background:#fffaf0; padding:8px; text-align:left;
+}
+.picker-item.active { border:2px solid var(--green); background:#edf5ec; }
+.breeding-footer { grid-column:1/-1; display:flex; align-items:center; justify-content:center; gap:16px; }
+
+.egg-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.egg-card {
+  min-height:220px; border:2px solid #948969; border-radius:10px; padding:14px;
+  text-align:center; background:linear-gradient(#fffdf5,#ece1c5);
+}
+.egg-card img { width:90px; height:105px; object-fit:contain; }
+.progress { height:10px; background:#ccc3ac; border-radius:99px; overflow:hidden; margin:12px 0; }
+.progress div { height:100%; background:#5e9b70; }
+
+.upgrade-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.upgrade-card {
+  border:2px solid #948969; border-radius:10px; padding:14px;
+  background:linear-gradient(#fffdf5,#ece1c5);
+}
+.upgrade-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.upgrade-heading h3 { margin:0; }
+.upgrade-heading span { flex:none; color:#776f60; }
+.upgrade-card .primary { width:100%; margin-top:6px; }
+.upgrade-card .primary:disabled { cursor:not-allowed; opacity:.55; }
+
+.market-list { display:grid; gap:10px; }
+.morph-catalogue {
+  display:grid;
+  grid-template-columns:1fr minmax(280px, 430px);
+  gap:14px;
+  align-items:center;
+  margin-bottom:16px;
+  padding:14px;
+  border:1px solid #b2a889;
+  border-radius:9px;
+  background:#eee4ca;
+}
+.morph-catalogue h3, .morph-catalogue p { margin:0 0 6px; }
+.catalogue-controls { display:grid; grid-template-columns:1fr auto; gap:8px; }
+.catalogue-controls input { min-width:0; border:1px solid #948969; border-radius:6px; padding:9px; background:#fffaf0; }
+.catalogue-controls .primary { white-space:nowrap; }
+.faction-market { margin:0 0 16px; padding:14px; border:1px solid #b2a889; border-radius:9px; background:#eee4ca; }
+.faction-market h3 { margin:0 0 10px; }
+.faction-market-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.faction-market-card { display:grid; gap:6px; padding:12px; border:1px solid #b2a889; border-radius:8px; background:#fffaf0; }
+.faction-market-card p { margin:0; }
+.faction-market-card .primary:disabled { cursor:not-allowed; opacity:.6; }
+.trait-labels { color:#6d4d80; font-size:12px; font-weight:bold; }
+.market-row {
+  display:grid; grid-template-columns:100px 1fr 130px; align-items:center; gap:12px;
+  border:1px solid #b2a889; border-radius:9px; padding:8px 12px; background:#fffaf0;
+}
+.market-row .shrimp-art { height:calc(82px * var(--asset-scale, 1)); }
+.market-row .shrimp-art img { width:90px; height:90px; }
+.market-row .shrimp-render { width:calc(90px * var(--asset-scale, 1)); height:calc(90px * var(--asset-scale, 1)); }
+.market-info { text-align:center; }
+.market-price { text-align:right; }
+
+.aquarium-layout { display:grid; grid-template-columns:minmax(0,1fr) 260px; gap:12px; align-items:start; }
+.aquarium-left { display:grid; grid-template-columns:145px minmax(0,1fr); gap:10px; min-width:0; align-items:start; }
+.aquarium-tank-list { display:grid; align-content:start; gap:6px; }
+.aquarium-tank-card {
+  display:grid; gap:3px; padding:8px; text-align:left; border:1px solid #b2a889;
+  border-radius:7px; background:#eee4ca; color:inherit;
+}
+.aquarium-tank-card.active { border-color:var(--green); background:#e8f0df; box-shadow:0 0 0 2px rgba(47,125,98,.13); }
+.aquarium-tank-card strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+.aquarium-tank-card small { color:#776f60; font-size:10px; }
+.aquarium-new-tank { padding:7px 5px; font-size:11px; }
+.aquarium-main { min-width:0; }
+.aquarium-tank-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 7px; }
+.aquarium-tank-heading h3 { margin:0; }
+.aquarium-tank-heading h3 .muted { font-size:12px; }
+.tank-rename { display:flex; min-width:0; gap:5px; }
+.tank-rename input { width:100px; min-width:0; padding:6px; border:1px solid #948969; border-radius:6px; background:#fffaf0; }
+.tank-rename button { padding:6px 8px; font-size:11px; }
+.tank {
+  position:relative; height:430px; overflow:hidden;
+  border:8px solid #6a5e48; border-radius:12px;
+  background:#47bbd4;
+}
+.tank-bg, .tank-decoration, .tank-darkness, .tank-frontplant { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; pointer-events:none; }
+.tank-bg { z-index:0; }
+.tank-wood { z-index:1; }
+.tank-rocks { z-index:2; }
+.tank-darkness { z-index:4; background:rgba(0,0,45,.4); }
+.tank-shrimp { position:absolute; z-index:5; width:calc(150px * var(--asset-scale, 1)); height:calc(150px * var(--asset-scale, 1)); padding:0; border:0; background:transparent; transition:left 1.2s linear, top 1.2s linear; }
+.tank-resident { position:absolute; z-index:5; width:120px; height:120px; padding:0; border:0; border-radius:0; background:transparent; }
+.tank-frontplant { z-index:6; }
+.tank-resident .swim-render { width:100%; height:100%; }
+.tank-shrimp img { width:100%; height:100%; object-fit:contain; }
+.tank-empty-message { position:absolute; inset:0; display:grid; place-items:center; margin:0; color:#17372e; text-align:center; }
+.tank-roster { display:flex; flex-wrap:wrap; gap:5px; min-height:25px; padding:6px 0; }
+.tank-roster button { padding:4px 7px; border:1px solid #b2a889; border-radius:99px; background:#fffaf0; font-size:10px; }
+.tank-roster button.active { border-color:var(--green); background:#e8f0df; }
+.tank-shrimp.is-idle .swim-render { animation: aquariumIdle 1.5s ease-in-out infinite; }
+.tank-shrimp.is-swimming .swim-render { animation: aquariumSwim .45s ease-in-out infinite; }
+.tank-shrimp.facing-left .swim-render { transform:scaleX(1); }
+.tank-shrimp.facing-right .swim-render { transform:scaleX(-1); }
+.swim-render .idle-frame { opacity:0; animation:none; }
+.swim-render .blink-frame { opacity:0; z-index:7; }
+.care-panel select { width:100%; padding:8px; border:1px solid #948969; border-radius:6px; background:#fffaf0; }
+.tank-manager-actions { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin:8px 0 12px; }
+.tank-manager-actions input { min-width:0; padding:7px; border:1px solid #948969; border-radius:6px; background:#fffaf0; }
+.tank-manager-actions button { padding:7px; font-size:11px; }
+.care-buttons { grid-template-columns:1fr 1fr; }
+.care-panel { border:1px solid #b2a889; border-radius:8px; padding:9px; background:#eee4ca; }
+.care-panel label { display:block; margin:3px 0; font-weight:bold; font-size:11px; }
+.care-panel input[type="range"] { width:100%; }
+.tank-care-heading { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:4px 10px; }
+.tank-care-heading h3 { margin:0; font-size:14px; }
+.tank-care-heading label { text-align:right; }
+.tank-care-heading input { grid-column:1/-1; margin:0; }
+.tank-care-buttons { grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; margin-top:7px; }
+.tank-care-buttons button { padding:6px 4px; font-size:10px; }
+.tank-care-buttons button:disabled { cursor:not-allowed; opacity:.55; }
+.familiarity-panel { margin:12px 0 4px; padding:10px; border:1px solid #b2a889; border-radius:8px; background:#fffaf0; }
+.familiarity-heading { display:flex; justify-content:space-between; gap:8px; margin-bottom:6px; font-size:12px; }
+.familiarity-panel progress { display:block; width:100%; height:12px; accent-color:var(--green); }
+.familiarity-message { min-height:2.4em; margin:6px 0 0; font:12px/1.3 "Trebuchet MS",sans-serif; color:#776f60; }
+.familiarity-message.shy { color:#9b4545; font-weight:bold; }
+.aquarium-collection-panel { min-width:0; padding:10px; border:1px solid #b2a889; border-radius:9px; background:#eee4ca; }
+.aquarium-collection-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.aquarium-collection-heading h3 { margin:0; font-size:15px; }
+.aquarium-collection-heading span { min-width:22px; padding:3px 6px; border-radius:99px; background:#fffaf0; text-align:center; font-size:11px; }
+.aquarium-collection-panel > .muted { margin:4px 0 8px; font-size:11px; line-height:1.35; }
+.aquarium-collection-list { display:grid; gap:5px; max-height:430px; overflow:auto; }
+.aquarium-shrimp-card { display:flex; align-items:center; gap:7px; width:100%; min-width:0; padding:5px; border:1px solid #c9bfa7; border-radius:7px; background:#fffaf0; color:inherit; text-align:left; }
+.aquarium-shrimp-card.selected { border-color:var(--green); background:#e8f0df; }
+.aquarium-card-art { flex:none; width:48px; height:48px; }
+.aquarium-card-art .shrimp-render { width:48px; height:48px; }
+.aquarium-shrimp-copy { display:grid; min-width:0; gap:3px; }
+.aquarium-shrimp-copy strong, .aquarium-shrimp-copy small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.aquarium-shrimp-copy strong { font-size:11px; }
+.aquarium-shrimp-copy small { color:#776f60; font-size:9px; }
+.aquarium-add-shrimp { width:100%; margin-top:8px; padding:7px; font-size:11px; }
+.aquarium-add-shrimp:disabled { cursor:not-allowed; opacity:.6; }
+.care-buttons { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; }
+.care-buttons.tank-care-buttons { grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; margin-top:7px; }
+.genome-panel {
+  margin-top:14px;
+  padding:10px;
+  border:1px solid #b2a889;
+  border-radius:8px;
+  background:#fffaf0;
+  font-size:11px;
+}
+.genome-panel summary { cursor:pointer; font-weight:bold; }
+.genome-panel p { margin:8px 0; }
+.gene-columns { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.gene-columns h4 { margin:8px 0 4px; font-size:10px; }
+.gene-columns ul { max-height:135px; overflow:auto; margin:0; padding-left:16px; }
+.gene-columns li { margin:3px 0; overflow-wrap:anywhere; }
+
+.arena-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+.arena { position:relative; overflow:hidden; min-height:430px; display:grid; grid-template-columns:1fr 1fr; align-items:center; text-align:center;
+  border:2px solid #948969; border-radius:12px; background:radial-gradient(circle,#fff5da,#d7c69c); }
+.arena.rainbow { background:linear-gradient(110deg,#ffb6b6,#ffdf9e,#fff7a8,#c9f3c1,#b7e7ff,#d3c4ff,#ffb6e1); }
+.arena.tumbleweed::after {
+  content:""; position:absolute; inset:0; pointer-events:none; opacity:.55;
+  background-image:radial-gradient(ellipse at center,transparent 27%,#9a7437 29% 42%,transparent 44%);
+  background-size:54px 54px; background-repeat:repeat-x;
+  animation:tumbleweedRoll 1.1s linear infinite;
+}
+@keyframes tumbleweedRoll {
+  from { background-position:110% 50%; }
+  to { background-position:-54px 50%; }
+}
+.arena-fighter { position:relative; padding:16px; }
+.battle-condition-tags {
+  position:absolute; top:8px; left:8px; z-index:10;
+  display:flex; flex-direction:column; align-items:flex-start; gap:4px;
+  max-width:48%; pointer-events:none;
+}
+.opponent-fighter .battle-condition-tags { right:8px; left:auto; align-items:flex-end; }
+.battle-condition-tag {
+  max-width:100%; padding:4px 7px; overflow-wrap:anywhere; border-radius:5px;
+  color:#fff; font:11px/1.2 "Trebuchet MS",sans-serif; box-shadow:0 1px 3px rgba(0,0,0,.25);
+}
+.battle-condition-tag.negative { background:#70408b; }
+.battle-condition-tag.positive { background:#2f7d62; }
+.arena-fighter .battle-player { scale:-1 1; }
+.battle-art { display:flex; justify-content:center; }
+.player-fighter.battle-strike .battle-art { animation:battleLunge 380ms ease-out; }
+.opponent-fighter.battle-strike .battle-art { animation:battleLungeLeft 380ms ease-out; }
+.arena-fighter.battle-circle .battle-art { animation:battleCircle 1.8s linear infinite; }
+.opponent-fighter.battle-circle .battle-art { animation-direction:reverse; }
+@keyframes battleLunge {
+  0%, 100% { transform:translateX(0) scale(1); }
+  35% { transform:translateX(38px) scale(1.08); }
+}
+@keyframes battleLungeLeft {
+  0%, 100% { transform:translateX(0) scale(1); }
+  35% { transform:translateX(-38px) scale(1.08); }
+}
+@keyframes battleCircle {
+  0% { transform:translate(0,0); }
+  25% { transform:translate(14px,-12px); }
+  50% { transform:translate(0,-22px); }
+  75% { transform:translate(-14px,-12px); }
+  100% { transform:translate(0,0); }
+}
+.arena-fighter .shrimp-render, .arena-fighter .swim-render { width:calc(190px * var(--asset-scale, 1)); height:calc(190px * var(--asset-scale, 1)); }
+.arena-fighter .shrimp-render img, .arena-fighter .swim-render img { width:100%; height:100%; object-fit:contain; }
+.hp { height:14px; background:#c4b99e; border-radius:99px; overflow:hidden; }
+.hp div { height:100%; background:#bd5151; transition:width .35s; }
+.battle-ailments { min-height:2.5em; overflow-wrap:anywhere; font-size:11px; color:#776f60; }
+.battle-controls { display:grid; gap:8px; border:2px solid #948969; border-radius:10px; padding:12px; background:#eee4ca; }
+.battle-controls h3, .battle-controls p { margin:0; }
+.battle-moves { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.battle-moves button { display:grid; align-content:center; gap:5px; min-height:58px; min-width:0; padding:8px 5px; overflow-wrap:anywhere; }
+.battle-moves button small { font-size:10px; opacity:.75; }
+.battle-utility { display:flex; flex-wrap:wrap; gap:8px; }
+.battle-result { min-height:360px; display:grid; place-content:center; justify-items:center; gap:12px; text-align:center;
+  border:2px solid #948969; border-radius:12px; background:radial-gradient(circle,#fff5da,#d7c69c); }
+.battle-result h2 { margin:0; color:#8e3535; font-size:clamp(2rem,6vw,4rem); }
+.victory-screen h2 { color:#3f7b47; }
+.battle-result p { margin:0; }
+.battle-result-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:8px; }
+.battle-select-layout { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:16px; }
+.battle-pick-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; align-content:start; }
+.battle-pick {
+  display:flex; align-items:center; gap:10px; min-width:0; padding:8px;
+  text-align:left; border:2px solid #948969; border-radius:9px; background:#f4ecd8;
+}
+.battle-pick.active { border-color:var(--green); background:#e8f0df; }
+.battle-pick .shrimp-render { flex:0 0 calc(75px * var(--asset-scale, 1)); width:calc(75px * var(--asset-scale, 1)); height:calc(75px * var(--asset-scale, 1)); }
+.battle-pick .shrimp-render img { width:100%; height:100%; }
+.battle-pick span { min-width:0; }
+.battle-pick b, .battle-pick small { display:block; overflow:hidden; text-overflow:ellipsis; }
+.battle-pick small { margin-top:5px; font-size:10px; color:#776f60; }
+.battle-preview { text-align:center; }
+.battle-preview .shrimp-render { margin:0 auto 8px; }
+.battle-preview .primary { width:100%; margin-top:12px; }
+.battle-stat-list { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; text-align:left; }
+.battle-stat-list span { padding:7px; background:#fffaf0; border-radius:5px; }
+.battle-stat-list b { float:right; }
+
+dialog { border:2px solid #5a5141; border-radius:12px; background:var(--paper); padding:22px; }
+dialog form { display:grid; gap:10px; min-width:min(340px,75vw); }
+dialog form h2, dialog form p { margin:0; }
+dialog form label { font-weight:bold; }
+dialog form input, dialog form select { padding:9px; border:1px solid #948969; border-radius:6px; background:#fffaf0; }
+dialog form .muted { font-size:12px; }
+.dialog-actions { display:flex; justify-content:flex-end; gap:8px; }
+.danger { background:#b94d4d; color:white; }
+
+@media (max-width: 800px) {
+  .topbar { align-items:flex-start; }
+  .top-actions { flex-wrap:wrap; justify-content:flex-end; }
+  .tabs { grid-template-columns:repeat(3,1fr); }
+  .game-view { padding:12px; }
+  .collection-layout, .aquarium-layout, .arena-layout { grid-template-columns:1fr; }
+  .aquarium-left { grid-template-columns:125px minmax(0,1fr); }
+  .morph-catalogue { grid-template-columns:1fr; }
+  .faction-market-grid { grid-template-columns:1fr; }
+  .battle-select-layout { grid-template-columns:1fr; }
+  .storage-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .detail-panel { order:-1; }
+  .egg-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .market-row { grid-template-columns:75px 1fr 110px; }
+  .tank { height:360px; }
+}
+
+@media (max-width: 520px) {
+  .game-shell { width:100%; margin:0; min-height:100vh; border-left:0; border-right:0; border-radius:0; }
+  .topbar { padding:12px; }
+  .wallet { min-width:72px; }
+  .sacrifice-james { aspect-ratio:auto; min-height:190px; }
+  .aquarium-left { grid-template-columns:1fr; }
+  .aquarium-tank-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .aquarium-new-tank { min-height:45px; }
+  .aquarium-tank-heading { align-items:flex-start; flex-direction:column; }
+  .tank-rename { width:100%; }
+  .tank-rename input { flex:1; }
+  .storage-grid, .breeder-grid, .egg-grid { grid-template-columns:1fr; }
+  .upgrade-grid { grid-template-columns:1fr; }
+  .battle-pick-list { grid-template-columns:1fr; }
+  .shrimp-picker { grid-template-columns:1fr; }
+  .breeder-slot { min-height:240px; }
+  .market-row { grid-template-columns:70px 1fr; }
+  .market-price { grid-column:2; text-align:left; }
+  .arena { grid-template-columns:1fr; }
+  .battle-moves { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .arena-fighter .shrimp-render, .arena-fighter .swim-render { width:calc(130px * var(--asset-scale, 1)); height:calc(130px * var(--asset-scale, 1)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sacrifice-james { animation:none; }
+  .worm-walk { animation:none; }
+  .worm-idle-frame { animation:none !important; }
+  .worm-idle-frame:first-child { opacity:1; }
+  .worm-walk-frame { animation:none !important; }
+}
