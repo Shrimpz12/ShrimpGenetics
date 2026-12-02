@@ -359,6 +359,16 @@ function hatchMutationItems(shrimp) {
   return [...visuals,...hets];
 }
 
+function recordCollectionMorphDiscoveries() {
+  const discovered=new Set(state.discoveredMorphs);
+  for(const shrimp of state.collection) {
+    expressedMorphs(shrimp).forEach(morph=>discovered.add(morph.name));
+  }
+  if(discovered.size===state.discoveredMorphs.length) return;
+  state.discoveredMorphs=[...discovered];
+  saveState(false);
+}
+
 function traitChips(items) {
   return items.map(({label,type})=>
     `<span class="trait-chip trait-chip--${type==="het"?"het":"visual"}">${escapeHtml(label)}</span>`
@@ -488,6 +498,7 @@ function defaultState() {
     coins:500,
     soundMuted:false,
     redeemedCodes:[],
+    discoveredMorphs:[],
     collection:[
       newShrimp({morphName:"Red Cherry"}),
       newShrimp({morphName:"Blue Dream"}),
@@ -707,6 +718,9 @@ function migrateShrimpGenetics(shrimp) {
 function migrateAppearance() {
   if(!state||typeof state!=="object") state=defaultState();
   state.coins=Number.isFinite(state.coins)?state.coins:500;
+  state.discoveredMorphs=Array.isArray(state.discoveredMorphs)
+    ?[...new Set(state.discoveredMorphs.filter(name=>typeof name==="string"&&MORPH_BY_NAME.has(name)))]
+    :[];
   state.soundMuted=state.soundMuted===true;
   state.redeemedCodes=Array.isArray(state.redeemedCodes)
     ?[...new Set(state.redeemedCodes.filter(code=>typeof code==="string").map(code=>code.trim().toUpperCase()))]
@@ -1482,6 +1496,7 @@ function refreshMarket() {
 }
 
 function render() {
+  recordCollectionMorphDiscoveries();
   if(currentView!=="breed") {
     clearInterval(breedRefreshTimer);
     breedRefreshTimer=null;
@@ -1511,6 +1526,7 @@ function render() {
   document.querySelectorAll(".tab").forEach(tab=>tab.classList.toggle("active",tab.dataset.view===currentView));
   const view = document.getElementById("gameView");
   if (currentView==="hub") renderHub(view);
+  if (currentView==="catalogue") renderMorphCatalogue(view);
   if (currentView==="breed") renderBreed(view);
   if (currentView==="eggs") renderEggs(view);
   if (currentView==="market") renderMarket(view);
@@ -1652,6 +1668,34 @@ function renderHub(view) {
   });
   view.querySelectorAll("[data-sell-shrimp]").forEach(button=>button.onclick=()=>sellShrimp(button.dataset.sellShrimp));
   startCollectionBlinking(view);
+}
+
+function renderMorphCatalogue(view) {
+  view.innerHTML=`
+    <div class="view-header">
+      <h2>Morph Catalogue</h2>
+      <span class="muted">${state.discoveredMorphs.length}/${SHRIMP_MORPHS.length} discovered</span>
+    </div>
+    <p class="muted">Discover a morph by collecting a shrimp that expresses it.</p>
+    <div class="morph-dex-grid">${SHRIMP_MORPHS.map(morph=>{
+      if(!state.discoveredMorphs.includes(morph.name)) {
+        return `<article class="morph-dex-card is-undiscovered">
+          <div class="morph-dex-art morph-dex-silhouette"><img src="assets/shrimp/baseidle1.png" alt=""></div>
+          <h3>??</h3>
+        </article>`;
+      }
+      const shrimp=newShrimp({
+        morphName:morph.name,
+        species:"Normal",
+        developmentTrait:"Normal",
+        pattern:"Wild",
+        sizeTier:"Average"
+      });
+      return `<article class="morph-dex-card">
+        <div class="morph-dex-art">${artMarkup(shrimp,"morph-dex-shrimp")}</div>
+        <h3>${escapeHtml(morph.name)}</h3>
+      </article>`;
+    }).join("")}</div>`;
 }
 
 function startCollectionBlinking(view) {

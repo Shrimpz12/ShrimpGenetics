@@ -73,7 +73,7 @@ button { cursor: pointer; }
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-columns: repeat(10, minmax(0, 1fr));
   background: #d4c6a7;
   border-bottom: 2px solid #6d6250;
 }
@@ -436,6 +436,18 @@ button { cursor: pointer; }
 .market-row .shrimp-render { width:calc(90px * var(--asset-scale, 1)); height:calc(90px * var(--asset-scale, 1)); }
 .market-info { text-align:center; }
 .market-price { text-align:right; }
+.morph-dex-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(132px,1fr)); gap:10px; }
+.morph-dex-card {
+  display:grid; justify-items:center; align-content:start; min-width:0; padding:8px;
+  border:1px solid #b2a889; border-radius:8px; background:#fffaf0;
+}
+.morph-dex-art { display:grid; place-items:center; width:100%; height:112px; }
+.morph-dex-art .shrimp-render { width:104px; height:104px; }
+.morph-dex-silhouette img { width:108px; height:108px; object-fit:contain; filter:brightness(0) saturate(100%) invert(65%); }
+.morph-dex-card h3 {
+  display:grid; place-items:center; min-height:2.5em; margin:4px 0 0;
+  font-size:13px; line-height:1.2; text-align:center; overflow-wrap:anywhere;
+}
 
 .aquarium-layout { display:grid; grid-template-columns:minmax(0,1fr) 260px; gap:12px; align-items:start; }
 .aquarium-left { display:grid; grid-template-columns:145px minmax(0,1fr); gap:10px; min-width:0; align-items:start; }
