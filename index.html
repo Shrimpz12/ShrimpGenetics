@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Scrimps</title>
-  <link rel="stylesheet" href="style.css?v=45">
+  <link rel="stylesheet" href="style.css?v=46">
 </head>
 <body>
   <main class="game-shell">
@@ -17,6 +17,7 @@
         <span class="device-user" id="deviceUserLabel">Not logged in</span>
         <button class="icon-button" id="loginButton" title="Choose a username saved on this device">Log in</button>
         <div class="wallet"><span>Coins</span><strong id="walletCoins">500</strong></div>
+        <button class="icon-button" id="settingsButton" title="Game settings">Settings</button>
         <button class="icon-button" id="saveButton" title="Save game">Save</button>
         <button class="icon-button" id="resetButton" title="Reset game">Reset</button>
       </div>
@@ -65,6 +66,26 @@
     </form>
   </dialog>
 
+  <dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsDialogTitle">
+    <h2 id="settingsDialogTitle">Settings</h2>
+    <label class="settings-toggle" for="muteSoundsToggle">
+      <input id="muteSoundsToggle" type="checkbox">
+      Mute sounds
+    </label>
+    <form id="redeemCodeForm" class="settings-code-form">
+      <label for="redeemCodeInput">Redeem a code</label>
+      <div class="settings-code-row">
+        <input id="redeemCodeInput" name="code" autocomplete="off" spellcheck="false" aria-describedby="redeemCodeHelp">
+        <button class="primary" type="submit">Redeem</button>
+      </div>
+      <p class="muted" id="redeemCodeHelp">Each code can be redeemed once per saved profile.</p>
+      <p class="settings-code-feedback" id="redeemCodeFeedback" role="status" aria-live="polite"></p>
+    </form>
+    <div class="dialog-actions">
+      <button class="primary" id="closeSettingsButton" type="button">Done</button>
+    </div>
+  </dialog>
+
   <dialog id="sacrificeDialog" class="sacrifice-dialog" aria-labelledby="sacrificeDialogTitle">
     <form id="sacrificeForm">
       <h2 id="sacrificeDialogTitle">Choose a shrimp to sacrifice</h2>
@@ -91,6 +112,6 @@
   </dialog>
 
   <script src="morphs.js"></script>
-  <script src="app.js?v=81"></script>
+  <script src="app.js?v=82"></script>
 </body>
 </html>

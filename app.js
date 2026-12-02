@@ -112,6 +112,7 @@ const SHRIMP_SPECIES_SELL_MULTIPLIER = {Normal:1,Angelic:1.5,Devil:1.5,Nephilim:
 const TRAITS = [...new Set([...SHRIMP_MORPHS.map(morphGeneKey),...SPECIAL_TRAITS])];
 const MORPH_BY_NAME = new Map(SHRIMP_MORPHS.map(morph=>[morph.name,morph]));
 const MORPH_BY_GENE = new Map(SHRIMP_MORPHS.map(morph=>[morphGeneKey(morph),morph]));
+const REDEEMABLE_CODES = new Map([["HOUSEISGAY",1000000]]);
 const MORPH_COLORS = {
   albino:"#f3cbd5", axanthic:"#afb4b7", leucism:"#f7f7f2", melanistic:"#2c2927",
   piebald:"#efefea", erythristic:"#c93c42", clown:"#cd7f32", pastel:"#f4cd70", banana:"#f5deb3",
@@ -485,6 +486,8 @@ function decodeDna(dna) {
 function defaultState() {
   return {
     coins:500,
+    soundMuted:false,
+    redeemedCodes:[],
     collection:[
       newShrimp({morphName:"Red Cherry"}),
       newShrimp({morphName:"Blue Dream"}),
@@ -552,6 +555,19 @@ function saveState(notify=true) {
     localStorage.setItem(LEGACY_SAVE_KEY,JSON.stringify(state));
   }
   if(notify) setStatus("Game saved.");
+}
+
+function redeemRewardCode(input) {
+  const code=String(input||"").trim().toUpperCase();
+  if(!code) return {success:false,message:"Enter a code."};
+  const reward=REDEEMABLE_CODES.get(code);
+  if(reward===undefined) return {success:false,message:"That code is not valid."};
+  if(state.redeemedCodes.includes(code)) return {success:false,message:"That code has already been redeemed."};
+  state.coins+=reward;
+  state.redeemedCodes.push(code);
+  saveState(false);
+  renderWallet();
+  return {success:true,message:`Code redeemed! ${reward.toLocaleString()} coins added.`};
 }
 
 function profileKey(username) {
@@ -691,6 +707,10 @@ function migrateShrimpGenetics(shrimp) {
 function migrateAppearance() {
   if(!state||typeof state!=="object") state=defaultState();
   state.coins=Number.isFinite(state.coins)?state.coins:500;
+  state.soundMuted=state.soundMuted===true;
+  state.redeemedCodes=Array.isArray(state.redeemedCodes)
+    ?[...new Set(state.redeemedCodes.filter(code=>typeof code==="string").map(code=>code.trim().toUpperCase()))]
+    :[];
   state.collection=Array.isArray(state.collection)?state.collection:[];
   state.collection=state.collection.filter(item=>item?.kind!=="wormOnString");
   delete state.jamesSacrifices;
@@ -1139,6 +1159,7 @@ function markAccentColor(shrimp) {
 }
 
 function playSound(name) {
+  if(state?.soundMuted) return Promise.resolve(false);
   const path=soundPaths[name];
   if(!path)return Promise.resolve(false);
   const playWithElement=async()=>{
@@ -1174,6 +1195,7 @@ function playSound(name) {
 }
 
 function startBattleMusic() {
+  if(state?.soundMuted) return;
   if(battleMusicSource||battleMusicFallback)return;
   const activeBattle=battle;
   const generation=++battleMusicGeneration;
@@ -1253,10 +1275,10 @@ function loadSoundBuffer(name) {
 }
 
 document.addEventListener("pointerdown",()=>{
-  if(audioContext?.state==="suspended")audioContext.resume().catch(error=>console.warn("Could not unlock game audio.",error));
+  if(!state?.soundMuted&&audioContext?.state==="suspended")audioContext.resume().catch(error=>console.warn("Could not unlock game audio.",error));
 },{capture:true});
 document.addEventListener("keydown",()=>{
-  if(audioContext?.state==="suspended")audioContext.resume().catch(error=>console.warn("Could not unlock game audio.",error));
+  if(!state?.soundMuted&&audioContext?.state==="suspended")audioContext.resume().catch(error=>console.warn("Could not unlock game audio.",error));
 },{capture:true});
 
 function escapeHtml(value) {
@@ -2992,6 +3014,39 @@ document.querySelectorAll(".tab").forEach(tab=>tab.addEventListener("click",()=>
 }));
 document.addEventListener("click",event=>{
   if(event.target.closest("button")) playSound("click");
+});
+const settingsDialog=document.getElementById("settingsDialog");
+const muteSoundsToggle=document.getElementById("muteSoundsToggle");
+const redeemCodeInput=document.getElementById("redeemCodeInput");
+const redeemCodeFeedback=document.getElementById("redeemCodeFeedback");
+document.getElementById("settingsButton").onclick=()=>{
+  muteSoundsToggle.checked=state.soundMuted;
+  redeemCodeFeedback.textContent="";
+  settingsDialog.showModal();
+};
+document.getElementById("closeSettingsButton").onclick=()=>settingsDialog.close();
+muteSoundsToggle.addEventListener("change",()=>{
+  state.soundMuted=muteSoundsToggle.checked;
+  if(state.soundMuted) {
+    stopBattleMusic();
+    audioCache.forEach(audio=>{
+      audio.pause();
+      audio.currentTime=0;
+    });
+    if(audioContext?.state==="running") {
+      audioContext.suspend().catch(error=>console.warn("Could not mute game audio.",error));
+    }
+  } else if(currentView==="battle"&&battle&&!battle.over) {
+    startBattleMusic();
+  }
+  saveState(false);
+});
+document.getElementById("redeemCodeForm").addEventListener("submit",event=>{
+  event.preventDefault();
+  const result=redeemRewardCode(redeemCodeInput.value);
+  redeemCodeFeedback.textContent=result.message;
+  redeemCodeFeedback.classList.toggle("is-error",!result.success);
+  if(result.success) redeemCodeInput.value="";
 });
 document.getElementById("saveButton").onclick=()=>saveState(true);
 document.getElementById("loginButton").onclick=openLoginDialog;

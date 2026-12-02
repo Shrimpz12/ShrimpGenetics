@@ -633,6 +633,16 @@ dialog form input, dialog form select { padding:9px; border:1px solid #948969; b
 dialog form .muted { font-size:12px; }
 .dialog-actions { display:flex; justify-content:flex-end; gap:8px; }
 .danger { background:#b94d4d; color:white; }
+.settings-dialog { width:min(420px,calc(100% - 24px)); }
+.settings-dialog h2 { margin:0 0 12px; }
+.settings-toggle { display:flex; align-items:center; gap:8px; margin-bottom:16px; font-weight:bold; }
+.settings-toggle input { width:18px; height:18px; margin:0; accent-color:var(--green); }
+.settings-code-form { padding-top:14px; border-top:1px solid #c9bfa7; }
+.settings-code-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+.settings-code-row input { min-width:0; }
+.settings-code-feedback { min-height:18px; font-size:13px; font-weight:bold; }
+.settings-code-feedback.is-error { color:#b94d4d; }
+.settings-dialog .dialog-actions { margin-top:16px; }
 
 .hatch-dialog {
   position:relative;
