@@ -124,7 +124,7 @@ button { cursor: pointer; }
   content:"";
 }
 .wild-catch-content {
-  width:min(540px,100%);
+  width:min(980px,100%);
   padding:34px;
   border:1px solid rgba(255,255,255,.65);
   border-radius:12px;
@@ -150,6 +150,69 @@ button { cursor: pointer; }
   font-size:13px;
 }
 .wild-catch-content .wild-catch-note { margin:18px 0 0; color:#776f60; font-size:12px; }
+.wild-catch-lane {
+  position:relative;
+  height:170px;
+  margin:18px -16px 0;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.55);
+  border-radius:12px;
+  background:linear-gradient(180deg,rgba(204,244,241,.3),rgba(22,79,91,.38));
+}
+.wild-catch-passer {
+  position:absolute;
+  top:50%;
+  left:-130px;
+  z-index:1;
+  width:124px;
+  height:124px;
+  margin-top:-62px;
+  padding:0;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+  animation:wildCatchPassRight 8s linear both;
+}
+.wild-catch-passer.from-right { animation-name:wildCatchPassLeft; transform:scaleX(-1); }
+.wild-catch-passer .shrimp-render { width:118px; height:118px; }
+.wild-catch-game {
+  display:grid;
+  justify-items:center;
+  gap:8px;
+  margin-top:16px;
+  padding:16px;
+  border:1px solid rgba(255,255,255,.75);
+  border-radius:10px;
+  background:rgba(255,250,240,.94);
+}
+.wild-catch-game[hidden] { display:none; }
+.wild-catch-game h3 { margin:0; color:#204e5e; }
+.wild-catch-game p { margin:0; line-height:1.45; }
+.wild-catch-preview { width:100px; height:100px; }
+.wild-catch-preview .shrimp-render { width:96px; height:96px; }
+.wild-catch-track {
+  position:relative;
+  width:min(620px,100%);
+  height:38px;
+  overflow:hidden;
+  border:3px solid #111;
+  border-radius:6px;
+  background:#080a0b;
+  cursor:crosshair;
+  touch-action:none;
+}
+.wild-catch-track:focus-visible { outline:3px solid #d77741; outline-offset:3px; }
+.wild-catch-safe-zone { position:absolute; inset-block:0; width:22%; background:#fff; }
+.wild-catch-marker {
+  position:absolute;
+  inset-block:0;
+  width:5%;
+  border:1px solid #fff4bf;
+  background:#e15e42;
+  box-shadow:0 0 7px rgba(255,255,255,.75);
+}
+.wild-catch-progress { width:min(620px,100%); height:18px; accent-color:#2f9b67; }
+.wild-catch-progress-label { min-height:1.4em; font-weight:bold; }
 .wild-catch-bubbles, .tank-bubbles { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
 .tank-bubbles { z-index:3; }
 .wild-catch-bubbles span, .tank-bubbles span {
@@ -174,6 +237,14 @@ button { cursor: pointer; }
 }
 @keyframes wildCatchBubble {
   to { transform:translateY(-640px) scale(1.3); opacity:0; }
+}
+@keyframes wildCatchPassRight {
+  from { left:-130px; }
+  to { left:calc(100% + 130px); }
+}
+@keyframes wildCatchPassLeft {
+  from { left:calc(100% + 130px); }
+  to { left:-130px; }
 }
 
 .sacrifice-panels { display:grid; justify-items:center; gap:18px; }
@@ -737,6 +808,10 @@ dialog form .muted { font-size:12px; }
   .tank-rename input { flex:1; }
   .wild-catch-panel { min-height:380px; padding:14px; }
   .wild-catch-content { padding:24px 18px; }
+  .wild-catch-lane { height:140px; margin-inline:-10px; }
+  .wild-catch-passer { width:108px; height:108px; margin-top:-54px; }
+  .wild-catch-passer .shrimp-render { width:104px; height:104px; }
+  .wild-catch-game { padding:12px; }
   .storage-grid, .breeder-grid, .egg-grid { grid-template-columns:1fr; }
   .upgrade-grid { grid-template-columns:1fr; }
   .battle-pick-list { grid-template-columns:1fr; }

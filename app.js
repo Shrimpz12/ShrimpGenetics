@@ -135,6 +135,10 @@ let statusTimer;
 let eggRefreshTimer;
 let breedRefreshTimer;
 let babyMaturationTimer;
+let wildCatchPassTimer;
+let wildCatchGameTimer;
+let wildCatchPassElement=null;
+let wildCatchGame=null;
 let aquariumFrameTimer;
 let aquariumMoveTimer;
 let aquariumStateTimer;
@@ -163,6 +167,10 @@ const BLUSH_DURATION_MS=750;
 const SCARED_DURATION_MS=500;
 const BATTLE_TURN_DURATION_MS=6000;
 const BATTLE_RESULT_DELAY_MS=500;
+const WILD_CATCH_MORPH_CHANCE=0.05;
+const WILD_CATCH_POSITIVE_TRAIT_CHANCE=0.35;
+const WILD_CATCH_ZONE_WIDTH=22;
+const WILD_CATCH_MARKER_WIDTH=5;
 let selectedBattleShrimpId = null;
 const audioCache = new Map();
 const soundPaths={
@@ -462,6 +470,26 @@ function newShrimp(options={}) {
   assignShrimpSize(shrimp, SIZE_TIER_BY_NAME.get(options.sizeTier)||randomSizeTier());
   syncShrimpMorph(shrimp);
   return shrimp;
+}
+
+function newWildCatchShrimp() {
+  const genotype=Object.fromEntries(TRAITS.map(trait=>[trait,[0,0]]));
+  if(Math.random()<WILD_CATCH_MORPH_CHANCE) {
+    const morph=SHRIMP_MORPHS[Math.floor(Math.random()*SHRIMP_MORPHS.length)];
+    genotype[morphGeneKey(morph)]=[1,1];
+  }
+  if(Math.random()<WILD_CATCH_POSITIVE_TRAIT_CHANCE) {
+    const positiveTraits=["extra_feelers","vibrant","bioluminescence"];
+    const trait=positiveTraits[Math.floor(Math.random()*positiveTraits.length)];
+    genotype[trait]=trait==="bioluminescence"||Math.random()<0.2?[1,1]:[1,0];
+  }
+  return newShrimp({
+    morphName:"Wild-Type",
+    pattern:"Wild",
+    genotype,
+    species:"Normal",
+    developmentTrait:"Normal"
+  });
 }
 
 function decodeDna(dna) {
@@ -1497,6 +1525,14 @@ function refreshMarket() {
 
 function render() {
   recordCollectionMorphDiscoveries();
+  if(currentView!=="wildcatch") {
+    clearTimeout(wildCatchPassTimer);
+    clearInterval(wildCatchGameTimer);
+    wildCatchPassTimer=null;
+    wildCatchGameTimer=null;
+    wildCatchPassElement=null;
+    wildCatchGame=null;
+  }
   if(currentView!=="breed") {
     clearInterval(breedRefreshTimer);
     breedRefreshTimer=null;
@@ -2051,6 +2087,12 @@ function renderMarket(view) {
 }
 
 function renderWildCatch(view) {
+  clearTimeout(wildCatchPassTimer);
+  clearInterval(wildCatchGameTimer);
+  wildCatchPassTimer=null;
+  wildCatchGameTimer=null;
+  wildCatchPassElement=null;
+  wildCatchGame=null;
   view.innerHTML=`<section class="wild-catch-panel" aria-labelledby="wildCatchTitle">
     <div class="wild-catch-bubbles" aria-hidden="true">
       <span style="--bubble-left:12%;--bubble-size:18px;--bubble-delay:-1s"></span>
@@ -2059,14 +2101,196 @@ function renderWildCatch(view) {
       <span style="--bubble-left:91%;--bubble-size:9px;--bubble-delay:-5s"></span>
     </div>
     <div class="wild-catch-content">
-      <span class="wild-catch-kicker">A new habitat awaits</span>
+      <span class="wild-catch-kicker">Keep an eye on the current</span>
       <h2 id="wildCatchTitle">Wild Catch</h2>
-      <p>Explore untamed waters and discover shrimp beyond your aquariums.</p>
-      <div class="wild-catch-status">Coming soon</div>
-      <p class="wild-catch-note">This area is being prepared. Your collection and aquariums are safe.</p>
+      <p>Wild shrimp occasionally swim by. Click one to try to catch it; rare morphs and mutations may appear, while positive traits are more common.</p>
+      <div class="wild-catch-status" id="wildCatchStatus" role="status">Watching the water for shrimp...</div>
+      <div class="wild-catch-lane" id="wildCatchLane" aria-label="Wild shrimp pass through here"></div>
+      <section class="wild-catch-game" id="wildCatchGame" hidden>
+        <h3 id="wildCatchGameTitle">Keep the marker in the white zone</h3>
+        <div class="wild-catch-preview" id="wildCatchPreview"></div>
+        <p id="wildCatchInstruction">Drag the white zone, or focus the bar and use the arrow keys, to keep the moving marker inside it.</p>
+        <div class="wild-catch-track" id="wildCatchTrack" role="slider" tabindex="0" aria-label="Move the white safe zone" aria-valuemin="0" aria-valuemax="78" aria-valuenow="0">
+          <div class="wild-catch-safe-zone" id="wildCatchSafeZone"></div>
+          <div class="wild-catch-marker" id="wildCatchMarker"></div>
+        </div>
+        <progress class="wild-catch-progress" id="wildCatchProgress" max="100" value="45" aria-label="Catch progress"></progress>
+        <p class="wild-catch-progress-label" id="wildCatchProgressLabel">Catch progress: 45%</p>
+        <button class="secondary" id="wildCatchContinue" type="button" hidden>Continue</button>
+      </section>
+      <p class="wild-catch-note">Move the white window over the marker to build progress. If progress reaches zero, the shrimp escapes. Collection: <span id="wildCatchCollectionCount">${state.collection.length}</span>/${collectionCapacity()}.</p>
     </div>
     <div class="wild-catch-reef" aria-hidden="true"></div>
   </section>`;
+  const track=view.querySelector("#wildCatchTrack");
+  let draggingPointer=null;
+  track.addEventListener("pointerdown",event=>{
+    if(!wildCatchGame) return;
+    draggingPointer=event.pointerId;
+    track.setPointerCapture(event.pointerId);
+    moveWildCatchSafeZone(event,track);
+  });
+  track.addEventListener("pointermove",event=>{
+    if(draggingPointer===event.pointerId) moveWildCatchSafeZone(event,track);
+  });
+  track.addEventListener("pointerup",event=>{
+    if(draggingPointer===event.pointerId) draggingPointer=null;
+  });
+  track.addEventListener("pointercancel",()=>{draggingPointer=null;});
+  track.addEventListener("keydown",event=>{
+    if(!wildCatchGame||!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+    event.preventDefault();
+    const maxPosition=100-WILD_CATCH_ZONE_WIDTH;
+    if(event.key==="ArrowLeft") wildCatchGame.zonePosition=Math.max(0,wildCatchGame.zonePosition-4);
+    if(event.key==="ArrowRight") wildCatchGame.zonePosition=Math.min(maxPosition,wildCatchGame.zonePosition+4);
+    if(event.key==="Home") wildCatchGame.zonePosition=0;
+    if(event.key==="End") wildCatchGame.zonePosition=maxPosition;
+    updateWildCatchSafeZone(track);
+  });
+  view.querySelector("#wildCatchContinue").addEventListener("click",()=>{
+    view.querySelector("#wildCatchGame").hidden=true;
+    view.querySelector("#wildCatchStatus").textContent="Watching the water for another shrimp...";
+    scheduleWildCatchPass(2500+Math.random()*4500);
+  });
+  scheduleWildCatchPass(1800+Math.random()*1800);
+}
+
+function moveWildCatchSafeZone(event,track) {
+  if(!wildCatchGame) return;
+  const bounds=track.getBoundingClientRect();
+  if(!bounds.width) return;
+  const pointerPosition=Math.max(0,Math.min(1,(event.clientX-bounds.left)/bounds.width))*100;
+  wildCatchGame.zonePosition=Math.max(0,Math.min(100-WILD_CATCH_ZONE_WIDTH,pointerPosition-WILD_CATCH_ZONE_WIDTH/2));
+  updateWildCatchSafeZone(track);
+}
+
+function updateWildCatchSafeZone(track) {
+  const safeZone=track.querySelector("#wildCatchSafeZone");
+  safeZone.style.left=`${wildCatchGame.zonePosition}%`;
+  track.setAttribute("aria-valuenow",String(Math.round(wildCatchGame.zonePosition)));
+}
+
+function scheduleWildCatchPass(delay) {
+  if(currentView!=="wildcatch"||wildCatchGame) return;
+  clearTimeout(wildCatchPassTimer);
+  wildCatchPassTimer=setTimeout(spawnWildCatchPass,delay);
+}
+
+function spawnWildCatchPass() {
+  wildCatchPassTimer=null;
+  if(currentView!=="wildcatch"||wildCatchGame) return;
+  const lane=document.getElementById("wildCatchLane");
+  if(!lane?.isConnected) return;
+  const status=document.getElementById("wildCatchStatus");
+  if(state.collection.length>=collectionCapacity()) {
+    status.textContent="Your collection is full. Make room before catching another shrimp.";
+    scheduleWildCatchPass(10000);
+    return;
+  }
+  const shrimp=newWildCatchShrimp();
+  const passerby=document.createElement("button");
+  passerby.type="button";
+  passerby.className=`wild-catch-passer${Math.random()<0.5?" from-right":""}`;
+  passerby.setAttribute("aria-label","Try to catch a wild shrimp");
+  passerby.innerHTML=artMarkup(shrimp,"wild-catch-passer-art");
+  passerby.addEventListener("click",()=>startWildCatchMinigame(shrimp,passerby));
+  passerby.addEventListener("animationend",event=>{
+    if(event.target!==passerby||wildCatchPassElement!==passerby) return;
+    passerby.remove();
+    wildCatchPassElement=null;
+    status.textContent="Watching the water for another shrimp...";
+    scheduleWildCatchPass(4500+Math.random()*6500);
+  });
+  wildCatchPassElement=passerby;
+  lane.appendChild(passerby);
+  enhanceShrimpSprites(passerby);
+  status.textContent="A wild shrimp is swimming by! Click it to try a catch.";
+}
+
+function startWildCatchMinigame(shrimp,passerby) {
+  if(wildCatchGame||state.collection.length>=collectionCapacity()) {
+    setStatus("Your collection is full. Make room before catching another shrimp.");
+    return;
+  }
+  passerby.remove();
+  wildCatchPassElement=null;
+  clearTimeout(wildCatchPassTimer);
+  wildCatchPassTimer=null;
+  wildCatchGame={
+    shrimp,
+    markerPosition:Math.random()*(100-WILD_CATCH_MARKER_WIDTH),
+    markerVelocity:(Math.random()<0.5?-1:1)*(0.6+Math.random()*1.2),
+    zonePosition:Math.random()*(100-WILD_CATCH_ZONE_WIDTH),
+    progress:45
+  };
+  const game=document.getElementById("wildCatchGame");
+  const track=document.getElementById("wildCatchTrack");
+  game.hidden=false;
+  document.getElementById("wildCatchGameTitle").textContent="Keep the marker in the white zone";
+  document.getElementById("wildCatchInstruction").textContent="Drag the white zone, or focus the bar and use the arrow keys, to keep the moving marker inside it.";
+  document.getElementById("wildCatchPreview").innerHTML=artMarkup(shrimp,"wild-catch-preview-art");
+  document.getElementById("wildCatchContinue").hidden=true;
+  document.getElementById("wildCatchProgress").value=wildCatchGame.progress;
+  document.getElementById("wildCatchProgressLabel").textContent=`Catch progress: ${wildCatchGame.progress}%`;
+  track.setAttribute("aria-disabled","false");
+  updateWildCatchSafeZone(track);
+  enhanceShrimpSprites(document.getElementById("wildCatchPreview"));
+  document.getElementById("wildCatchStatus").textContent="The shrimp is pulling! Keep the marker in the white zone.";
+  wildCatchGameTimer=setInterval(updateWildCatchMinigame,100);
+}
+
+function updateWildCatchMinigame() {
+  if(!wildCatchGame) return;
+  if(Math.random()<0.18) {
+    wildCatchGame.markerVelocity=(Math.random()<0.5?-1:1)*(0.6+Math.random()*1.2);
+  }
+  const maximumPosition=100-WILD_CATCH_MARKER_WIDTH;
+  wildCatchGame.markerPosition+=wildCatchGame.markerVelocity;
+  if(wildCatchGame.markerPosition<0) {
+    wildCatchGame.markerPosition=0;
+    wildCatchGame.markerVelocity=Math.abs(wildCatchGame.markerVelocity);
+  } else if(wildCatchGame.markerPosition>maximumPosition) {
+    wildCatchGame.markerPosition=maximumPosition;
+    wildCatchGame.markerVelocity=-Math.abs(wildCatchGame.markerVelocity);
+  }
+  const markerCenter=wildCatchGame.markerPosition+WILD_CATCH_MARKER_WIDTH/2;
+  const isOnTarget=markerCenter>=wildCatchGame.zonePosition&&markerCenter<=wildCatchGame.zonePosition+WILD_CATCH_ZONE_WIDTH;
+  wildCatchGame.progress=Math.max(0,Math.min(100,wildCatchGame.progress+(isOnTarget?2.2:-1.3)));
+  document.getElementById("wildCatchMarker").style.left=`${wildCatchGame.markerPosition}%`;
+  document.getElementById("wildCatchProgress").value=wildCatchGame.progress;
+  document.getElementById("wildCatchProgressLabel").textContent=`Catch progress: ${Math.round(wildCatchGame.progress)}%${isOnTarget?" · holding!":" · slipping..."}`;
+  if(wildCatchGame.progress>=100) finishWildCatchMinigame(true);
+  else if(wildCatchGame.progress<=0) finishWildCatchMinigame(false);
+}
+
+function finishWildCatchMinigame(caught) {
+  if(!wildCatchGame) return;
+  clearInterval(wildCatchGameTimer);
+  wildCatchGameTimer=null;
+  const game=wildCatchGame;
+  wildCatchGame=null;
+  const track=document.getElementById("wildCatchTrack");
+  track.setAttribute("aria-disabled","true");
+  document.getElementById("wildCatchContinue").hidden=false;
+  const title=document.getElementById("wildCatchGameTitle");
+  const instruction=document.getElementById("wildCatchInstruction");
+  const status=document.getElementById("wildCatchStatus");
+  if(caught&&state.collection.length<collectionCapacity()) {
+    state.collection.push(game.shrimp);
+    document.getElementById("wildCatchCollectionCount").textContent=String(state.collection.length);
+    if(!recordCollectionMorphDiscoveries()) saveState(false);
+    title.textContent="You caught it!";
+    const traits=specialTraitLabels(game.shrimp);
+    instruction.textContent=`${shrimpMorphLabel(game.shrimp)} added to your collection${traits.length?` with ${traits.join(", ")}`:""}.`;
+    status.textContent="Catch successful! Your new shrimp is in the collection.";
+    setStatus("A wild shrimp joined your collection!");
+  } else {
+    title.textContent=caught?"Collection full":"It got away!";
+    instruction.textContent=caught
+      ?"Your collection filled up before the catch could be added."
+      :"The shrimp escaped. Wait for another one to swim by.";
+    status.textContent=caught?"Your collection is full.":"The shrimp got away!";
+  }
 }
 
 function renderAquarium(view) {
