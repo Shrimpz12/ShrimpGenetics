@@ -290,7 +290,6 @@ button { cursor: pointer; }
 .swim-render .shrimp-pied {
   filter:grayscale(var(--trait-grayscale,0)) saturate(var(--trait-saturation,1));
 }
-.shrimp-eye { transform:scale(var(--eye-scale,1)); transform-origin:50% 50%; }
 .collection-layout .shrimp-eye {
   transform-origin:26.6% 39.8%;
   filter:drop-shadow(0 0 1px rgba(32,26,18,.9));
@@ -303,7 +302,6 @@ button { cursor: pointer; }
 .collection-layout .blink-frame {
   opacity:0;
   z-index:7;
-  transform:scale(var(--eye-scale,1));
   transform-origin:26.6% 39.8%;
   filter:drop-shadow(0 0 1px rgba(32,26,18,.9));
 }
@@ -651,6 +649,19 @@ dialog form .muted { font-size:12px; }
 .hatch-summary section { padding:9px 11px; border:1px solid #c9bfa7; border-radius:7px; background:rgba(255,250,240,.92); }
 .hatch-summary section h3 { margin:0 0 4px; font-family:"Pixel Shrimp",Georgia,serif; font-size:15px; }
 .hatch-summary section p { margin:0; font-size:13px; line-height:1.4; }
+.trait-chip {
+  display:inline-block;
+  margin:2px 3px 2px 0;
+  padding:3px 7px;
+  border-radius:5px;
+  color:#fff;
+  font-size:11px;
+  font-weight:bold;
+  line-height:1.2;
+}
+.trait-chip--het { background:#7950a1; }
+.trait-chip--visual { background:#347eb4; }
+.hatch-carriers { display:inline; }
 .hatch-shrimp-preview { display:grid; place-items:center; min-height:130px; }
 .hatch-shrimp-preview .shrimp-render { width:130px; height:130px; }
 .hatch-stats { display:grid; grid-template-columns:1fr 1fr; gap:6px; }

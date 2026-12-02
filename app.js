@@ -96,13 +96,12 @@ function morphGeneKey(morph) {
   const slug=morph.name.toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
   return `morph_${slug}`;
 }
-const SPECIAL_TRAITS = ["extra_feelers","blind","dull","large_eyes","vibrant","bioluminescence"];
+const SPECIAL_TRAITS = ["extra_feelers","blind","dull","vibrant","bioluminescence"];
 const SUPER_TRAITS = ["extra_feelers","dull","vibrant"];
 const TRAIT_LABELS = {
   extra_feelers:"Extra feelers",
   blind:"Blind",
   dull:"Dull",
-  large_eyes:"Large eyes",
   vibrant:"Vibrant",
   bioluminescence:"Bioluminescence"
 };
@@ -354,28 +353,52 @@ function mutationLabels(shrimp,mother,father) {
     traitAlleleCount(mother,trait)===0&&
     traitAlleleCount(father,trait)===0&&
     !(trait==="bioluminescence"&&parentsBreedInDarkness(mother,father))
-  ).map(trait=>TRAIT_LABELS[trait]||MORPH_BY_GENE.get(trait)?.name||trait.replace(/_/g," "));
+  ).map(trait=>({
+    label:TRAIT_LABELS[trait]||MORPH_BY_GENE.get(trait)?.name||trait.replace(/_/g," "),
+    type:isVisualTrait(shrimp,trait)?"visual":"het"
+  }));
+}
+
+function isVisualTrait(shrimp,trait) {
+  if(SPECIAL_TRAITS.includes(trait)) return hasSpecialTrait(shrimp,trait);
+  return expressedMorphs(shrimp).some(morph=>morphGeneKey(morph)===trait);
+}
+
+function mutationChips(mutations,shrimp) {
+  return mutations.filter(mutation=>{
+    const label=typeof mutation==="string"?mutation:mutation?.label;
+    return typeof label==="string"&&label.toLowerCase()!=="large eyes";
+  }).map(mutation=>{
+    if(typeof mutation==="string") {
+      const trait=TRAITS.find(candidate=>
+        (TRAIT_LABELS[candidate]||MORPH_BY_GENE.get(candidate)?.name||candidate.replace(/_/g," "))===mutation
+      );
+      return {
+        label:mutation,
+        type:trait&&isVisualTrait(shrimp,trait)?"visual":"het"
+      };
+    }
+    return mutation;
+  }).map(({label,type})=>
+    `<span class="trait-chip trait-chip--${type==="visual"?"visual":"het"}">${escapeHtml(label)}</span>`
+  ).join(" ");
 }
 
 function traitRenderStyle(shrimp) {
   const dull=traitAlleleCount(shrimp,"dull");
   const vibrant=traitAlleleCount(shrimp,"vibrant");
-  return `--trait-grayscale:${dull===2?1:dull?0.72:0};--trait-saturation:${vibrant===2?2.5:vibrant?1.8:1};--eye-scale:${hasSpecialTrait(shrimp,"large_eyes")?1.15:1}`;
+  return `--trait-grayscale:${dull===2?1:dull?0.72:0};--trait-saturation:${vibrant===2?2.5:vibrant?1.8:1}`;
 }
 
 function traitRenderClasses(shrimp) {
-  return [
-    hasSpecialTrait(shrimp,"blind")?"trait-blind":"",
-    hasSpecialTrait(shrimp,"large_eyes")?"trait-large-eyes":""
-  ].filter(Boolean).join(" ");
+  return hasSpecialTrait(shrimp,"blind")?"trait-blind":"";
 }
 
-function extraFeelersSprite(shrimp) {
+function extraFeelersSprites(shrimp) {
   const count=traitAlleleCount(shrimp,"extra_feelers");
   if(!count) return null;
   const prefix=count>1?"supxtrafeel":"xtrafeel";
-  const variant=String(shrimp.assetId||shrimp.id||"").split("").reduce((hash,char)=>hash+char.charCodeAt(0),0)%2+1;
-  return `assets/traits/${prefix}${variant}.png`;
+  return [1,2].map(frame=>`assets/traits/${prefix}${frame}.png`);
 }
 
 function expressedMorphs(shrimp) {
@@ -1026,9 +1049,9 @@ function artMarkup(shrimp, className="") {
   const riliPatternSecond=isBaby?null:riliPatternSprite(shrimp,"idle",1);
   const pied=piedOverlaySprite(shrimp);
   const mark=isBaby?null:markSprite(shrimp);
-  const feelers=extraFeelersSprite(shrimp);
+  const feelers=extraFeelersSprites(shrimp);
   const isBlind=hasSpecialTrait(shrimp,"blind");
-  const blindEye=!isBaby&&isBlind?"assets/traits/blindeye.png":null;
+  const blindEye=isBlind?"assets/traits/blindeye.png":null;
   const babyEyeFallback=isBaby&&!usesBabySprites&&!isBlind;
   const nephilimHorns=!isBaby&&shrimp.species==="Nephilim"?"assets/Nephilimshrimp/Nephilimhorns.png":null;
   const accent=markAccentColor(shrimp);
@@ -1052,7 +1075,7 @@ function artMarkup(shrimp, className="") {
     ${riliPatternSecond?`<img class="shrimp-rili-pattern pattern-idle-b" src="${riliPatternSecond}" alt="">`:""}
     ${mark?`<img class="shrimp-mark" src="${mark}" alt="">`:""}
     ${pied?`<img class="shrimp-pied" src="${pied}" alt="">`:""}
-    ${feelers?`<img class="shrimp-extra-feelers" src="${feelers}" alt="">`:""}
+    ${feelers?feelers.map((src,index)=>`<img class="shrimp-extra-feelers idle-${index?"b":"a"}" src="${src}" alt="">`).join(""):""}
     ${blindEye?`<img class="shrimp-blind-eye" src="${blindEye}" alt="">`:""}
     ${eye?`<img class="shrimp-eye${babyEyeFallback?" baby-eye":""}" src="${eye}" alt="">`:""}
     ${blinkFrames}
@@ -1080,8 +1103,8 @@ function swimMarkup(shrimp) {
   const riliIdleFrames=isBaby?[]:idle.map((_,index)=>riliPatternSprite(shrimp,"idle",index));
   const pied=piedOverlaySprite(shrimp);
   const mark=isBaby?null:markSprite(shrimp);
-  const feelers=extraFeelersSprite(shrimp);
-  const blindEye=!isBaby&&hasSpecialTrait(shrimp,"blind")?"assets/traits/blindeye.png":null;
+  const feelers=extraFeelersSprites(shrimp);
+  const blindEye=hasSpecialTrait(shrimp,"blind")?"assets/traits/blindeye.png":null;
   const nephilimHorns=!isBaby&&shrimp.species==="Nephilim"?"assets/Nephilimshrimp/Nephilimhorns.png":null;
   const accent=markAccentColor(shrimp);
   const albino=(shrimp.genotype?.albino?.reduce((a,b)=>a+b,0)>0);
@@ -1096,7 +1119,7 @@ function swimMarkup(shrimp) {
     ${riliIdleFrames.map((src,index)=>src?`<img class="shrimp-rili-pattern idle-frame pose-frame" src="${src}" data-frame="${index}" alt="">`:"").join("")}
     ${mark?`<img class="shrimp-mark" src="${mark}" alt="">`:""}
     ${pied?`<img class="shrimp-pied" src="${pied}" alt="">`:""}
-    ${feelers?`<img class="shrimp-extra-feelers" src="${feelers}" alt="">`:""}
+    ${feelers?feelers.map((src,index)=>`<img class="shrimp-extra-feelers idle-frame pose-frame" data-frame="${index}" src="${src}" alt="">`).join(""):""}
     ${blindEye?`<img class="shrimp-blind-eye" src="${blindEye}" alt="">`:""}
     ${eye?`<img class="shrimp-eye" data-albino="${albino}" src="${eye}" alt="">`:""}
     ${eye?[1,2,3].map(n=>`<img class="blink-frame" data-blink="${n}" src="assets/animations/blink/eye${n}.png" alt="">`).join(""):""}
@@ -1358,7 +1381,7 @@ function enhanceShrimpSprites(view=document) {
     render.querySelectorAll(".shrimp-mark,.shrimp-pied,.shrimp-extra-feelers,.shrimp-blind-eye").forEach(image=>{
       const target=image.classList.contains("shrimp-pied")?"#ffffff":accent;
       const maskTarget=image.classList.contains("shrimp-extra-feelers")?"#17151a"
-        :image.classList.contains("shrimp-blind-eye")?"#ffffff":target;
+        :image.classList.contains("shrimp-blind-eye")?"#000000":target;
       if(image.complete) recolorImage(image,maskTarget,"mask");
       else image.addEventListener("load",()=>recolorImage(image,maskTarget,"mask"),{once:true});
     });
@@ -1402,7 +1425,7 @@ function shrimpSellValue(shrimp) {
   const recessiveCarrierCount=SHRIMP_MORPHS.filter(morph=>
     geneInheritance(morphGeneKey(morph))==="recessive"&&traitAlleleCount(shrimp,morphGeneKey(morph))===1
   ).length;
-  const extraMutationCount=["extra_feelers","large_eyes"].filter(trait=>traitAlleleCount(shrimp,trait)>0).length;
+  const extraMutationCount=traitAlleleCount(shrimp,"extra_feelers")>0?1:0;
   const extraFeelersAlleles=traitAlleleCount(shrimp,"extra_feelers");
   let multiplier=(SHRIMP_SPECIES_SELL_MULTIPLIER[shrimp.species]??1)*(
     1+
@@ -1881,8 +1904,8 @@ function showHatchCelebration(shrimp,parentNames,mutations) {
       <span>Temperament <b>${escapeHtml(shrimp.temperament)}</b></span>
       <span>Development <b>${escapeHtml(shrimp.developmentTrait)}</b></span>
     </div>
-    <section><h3>Traits</h3><p>${traits.length?traits.map(escapeHtml).join(", "):"No expressed traits"}${carriers.length?` · Carriers: ${carriers.map(escapeHtml).join(", ")}`:""}</p></section>
-    <section><h3>Mutations</h3><p>${mutations.length?mutations.map(escapeHtml).join(", "):"None detected"}</p></section>`;
+    <section><h3>Traits</h3><p>${traits.length?traits.map(label=>`<span class="trait-chip trait-chip--visual">${escapeHtml(label)}</span>`).join(" "):"No expressed traits"}${carriers.length?` <span class="hatch-carriers">Carriers: ${carriers.map(label=>`<span class="trait-chip trait-chip--het">${escapeHtml(label)}</span>`).join(" ")}</span>`:""}</p></section>
+    <section><h3>Mutations</h3><p>${mutations.length?mutationChips(mutations,shrimp):"None detected"}</p></section>`;
   const colors=["#e95c58","#f2bb45","#53a77d","#5a9ed6","#ab76c3","#f08e55"];
   dialog.querySelector(".hatch-confetti").innerHTML=Array.from({length:36},(_,index)=>
     `<span style="--confetti-left:${Math.random()*100}%;--confetti-delay:${Math.random()*.7}s;--confetti-drift:${Math.round(Math.random()*180-90)}px;--confetti-rotation:${Math.round(Math.random()*720)}deg;--confetti-color:${colors[index%colors.length]}"></span>`
@@ -2623,7 +2646,6 @@ function resolveBattleMove(battleState,side,move) {
   const defendingShrimp=targetSide==="player"?battleState.player:battleState.opponent;
   const missChance=Math.min(0.95,
     0.05*(hasSpecialTrait(actingShrimp,"blind")?3:1)+
-    (hasSpecialTrait(defendingShrimp,"large_eyes")?0.2:0)+
     (battleStatus(attacker,"blinded")?0.9:0)+
     (battleStatus(attacker,"out of breath")?0.3*battleStatus(attacker,"out of breath").stacks:0)+
     (battleStatus(attacker,"itchy")?0.2:0)+(battleStatus(attacker,"sandy")?0.2:0));
