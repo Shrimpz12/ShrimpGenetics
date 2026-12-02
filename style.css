@@ -31,7 +31,7 @@ button, input { font: inherit; }
 button { cursor: pointer; }
 
 .game-shell {
-  width: min(1180px, calc(100% - 24px));
+  width: min(1720px, calc(100% - 24px));
   margin: 12px auto;
   min-height: calc(100vh - 24px);
   background: var(--cream);
