@@ -2109,7 +2109,7 @@ function renderWildCatch(view) {
       <section class="wild-catch-game" id="wildCatchGame" hidden>
         <h3 id="wildCatchGameTitle">Keep the marker in the white zone</h3>
         <div class="wild-catch-preview" id="wildCatchPreview"></div>
-        <p id="wildCatchInstruction">Hold the bar to move the white zone right; release it and gravity pulls it left. Use the arrow keys for precise control.</p>
+        <p id="wildCatchInstruction">Click anywhere on the bar to place the white zone. Hold to move it right; release for a gentle leftward pull. Use the arrow keys for precise control.</p>
         <div class="wild-catch-track" id="wildCatchTrack" role="slider" tabindex="0" aria-label="Move the white safe zone" aria-valuemin="0" aria-valuemax="78" aria-valuenow="0">
           <div class="wild-catch-safe-zone" id="wildCatchSafeZone"></div>
           <div class="wild-catch-marker" id="wildCatchMarker"></div>
@@ -2125,8 +2125,14 @@ function renderWildCatch(view) {
   const track=view.querySelector("#wildCatchTrack");
   track.addEventListener("pointerdown",event=>{
     if(!wildCatchGame||event.button!==0) return;
+    const bounds=track.getBoundingClientRect();
+    if(!bounds.width) return;
     track.setPointerCapture(event.pointerId);
+    const pointerPosition=Math.max(0,Math.min(1,(event.clientX-bounds.left)/bounds.width))*100;
+    wildCatchGame.zonePosition=Math.max(0,Math.min(100-WILD_CATCH_ZONE_WIDTH,pointerPosition-WILD_CATCH_ZONE_WIDTH/2));
+    wildCatchGame.zoneVelocity=0;
     wildCatchGame.controlHeld=true;
+    updateWildCatchSafeZone(track);
   });
   track.addEventListener("pointerup",event=>{
     if(wildCatchGame) wildCatchGame.controlHeld=false;
@@ -2211,13 +2217,14 @@ function startWildCatchMinigame(shrimp,passerby) {
     zonePosition:Math.random()*(100-WILD_CATCH_ZONE_WIDTH),
     zoneVelocity:0,
     controlHeld:false,
+    lastUpdate:performance.now(),
     progress:45
   };
   const game=document.getElementById("wildCatchGame");
   const track=document.getElementById("wildCatchTrack");
   game.hidden=false;
   document.getElementById("wildCatchGameTitle").textContent="Keep the marker in the white zone";
-  document.getElementById("wildCatchInstruction").textContent="Hold the bar to move the white zone right; release it and gravity pulls it left. Use the arrow keys for precise control.";
+  document.getElementById("wildCatchInstruction").textContent="Click anywhere on the bar to place the white zone. Hold to move it right; release for a gentle leftward pull. Use the arrow keys for precise control.";
   document.getElementById("wildCatchPreview").innerHTML=artMarkup(shrimp,"wild-catch-preview-art");
   document.getElementById("wildCatchContinue").hidden=true;
   document.getElementById("wildCatchProgress").value=wildCatchGame.progress;
@@ -2226,16 +2233,19 @@ function startWildCatchMinigame(shrimp,passerby) {
   updateWildCatchSafeZone(track);
   enhanceShrimpSprites(document.getElementById("wildCatchPreview"));
   document.getElementById("wildCatchStatus").textContent="The shrimp is pulling! Keep the marker in the white zone.";
-  wildCatchGameTimer=setInterval(updateWildCatchMinigame,100);
+  wildCatchGameTimer=setInterval(updateWildCatchMinigame,1000/60);
 }
 
 function updateWildCatchMinigame() {
   if(!wildCatchGame) return;
-  if(Math.random()<0.18) {
+  const now=performance.now();
+  const timeScale=Math.min((now-wildCatchGame.lastUpdate)/100,2);
+  wildCatchGame.lastUpdate=now;
+  if(Math.random()<1-Math.pow(0.82,timeScale)) {
     wildCatchGame.markerVelocity=(Math.random()<0.5?-1:1)*(0.6+Math.random()*1.2);
   }
   const maximumPosition=100-WILD_CATCH_MARKER_WIDTH;
-  wildCatchGame.markerPosition+=wildCatchGame.markerVelocity;
+  wildCatchGame.markerPosition+=wildCatchGame.markerVelocity*timeScale;
   if(wildCatchGame.markerPosition<0) {
     wildCatchGame.markerPosition=0;
     wildCatchGame.markerVelocity=Math.abs(wildCatchGame.markerVelocity);
@@ -2243,10 +2253,10 @@ function updateWildCatchMinigame() {
     wildCatchGame.markerPosition=maximumPosition;
     wildCatchGame.markerVelocity=-Math.abs(wildCatchGame.markerVelocity);
   }
-  applyWildCatchGravity();
+  applyWildCatchGravity(timeScale);
   const markerCenter=wildCatchGame.markerPosition+WILD_CATCH_MARKER_WIDTH/2;
   const isOnTarget=markerCenter>=wildCatchGame.zonePosition&&markerCenter<=wildCatchGame.zonePosition+WILD_CATCH_ZONE_WIDTH;
-  wildCatchGame.progress=Math.max(0,Math.min(100,wildCatchGame.progress+(isOnTarget?2.2:-1.3)));
+  wildCatchGame.progress=Math.max(0,Math.min(100,wildCatchGame.progress+(isOnTarget?2.2:-1.3)*timeScale));
   document.getElementById("wildCatchMarker").style.left=`${wildCatchGame.markerPosition}%`;
   updateWildCatchSafeZone(document.getElementById("wildCatchTrack"));
   document.getElementById("wildCatchProgress").value=wildCatchGame.progress;
@@ -2255,16 +2265,16 @@ function updateWildCatchMinigame() {
   else if(wildCatchGame.progress<=0) finishWildCatchMinigame(false);
 }
 
-function applyWildCatchGravity() {
+function applyWildCatchGravity(timeScale) {
   const gravity=0.18;
   const rightwardThrust=0.28;
   const maximumVelocity=0.8;
   const maximumPosition=100-WILD_CATCH_ZONE_WIDTH;
   wildCatchGame.zoneVelocity=Math.max(
     -maximumVelocity,
-    Math.min(maximumVelocity,wildCatchGame.zoneVelocity+(wildCatchGame.controlHeld?rightwardThrust:0)-gravity)
+    Math.min(maximumVelocity,wildCatchGame.zoneVelocity+(wildCatchGame.controlHeld?rightwardThrust:0)*timeScale-gravity*timeScale)
   );
-  wildCatchGame.zonePosition+=wildCatchGame.zoneVelocity;
+  wildCatchGame.zonePosition+=wildCatchGame.zoneVelocity*timeScale;
   if(wildCatchGame.zonePosition<=0) {
     wildCatchGame.zonePosition=0;
     if(wildCatchGame.zoneVelocity<0) wildCatchGame.zoneVelocity=0;
