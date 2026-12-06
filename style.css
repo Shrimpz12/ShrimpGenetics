@@ -202,11 +202,11 @@ button { cursor: pointer; }
   touch-action:none;
 }
 .wild-catch-track:focus-visible { outline:3px solid #d77741; outline-offset:3px; }
-.wild-catch-safe-zone { position:absolute; inset-block:0; width:22%; background:#fff; }
+.wild-catch-safe-zone { position:absolute; inset-block:0; width:18%; background:#fff; }
 .wild-catch-marker {
   position:absolute;
   inset-block:0;
-  width:5%;
+  width:16%;
   border:1px solid #fff4bf;
   background:#e15e42;
   box-shadow:0 0 7px rgba(255,255,255,.75);
